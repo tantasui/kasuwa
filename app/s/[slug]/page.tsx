@@ -1,0 +1,44 @@
+import { notFound } from "next/navigation";
+import { formatNgn } from "@/lib/pricing";
+import { getStore, listProducts } from "@/lib/store";
+
+export const dynamic = "force-dynamic";
+
+export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const store = await getStore(slug);
+  if (!store) notFound();
+  const products = await listProducts(store);
+
+  return (
+    <main className="wrap">
+      <span className="pill">Pays out in naira</span>
+      <h1>{store.name}</h1>
+      <p className="lead">{store.tagline || `A Kasuwa store by ${store.ownerName}.`}</p>
+      {store.contact && <p className="small muted">Contact: {store.contact}</p>}
+
+      <h2>Products</h2>
+      {products.length === 0 ? (
+        <p className="muted">Nothing listed yet.</p>
+      ) : (
+        <div className="grid">
+          {products.map((p) => (
+            <div className="card" key={p.id}>
+              <a href={`/s/${store.slug}/${p.id}`}>
+                {p.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="thumb" src={p.imageUrl} alt={p.name} />
+                ) : (
+                  <div className="thumb" />
+                )}
+                <div style={{ marginTop: 10, fontWeight: 600 }}>{p.name}</div>
+                <div className="price">{formatNgn(p.priceNgn)}</div>
+                {p.stock !== null && <div className="small muted">{p.stock > 0 ? `${p.stock} left` : "Sold out"}</div>}
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}
