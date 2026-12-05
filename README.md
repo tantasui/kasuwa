@@ -2,78 +2,134 @@
 
 **Open a store in a chat. Get paid in naira.**
 
-Kasuwa ("market" in Hausa) is an AI agent that opens online stores for small sellers, sells to people *and* to other AI agents anywhere in the world, and pays the seller in naira.
+Kasuwa ("market" in Hausa) is an AI agent that runs online stores for small Nigerian sellers. A seller tells Claude what they sell and the store is live. Buyers anywhere pay in **USD₮ on Celo** over x402, and the agent converts it on **Textile FX** and pays the seller's own wallet **exactly the naira price** in cNGN. AI agents can shop too, and **Self Agent ID** decides which ones get served and how much they can spend.
 
-- A seller talks to Claude: *"Make me a store for my ankara bags, ₦25k each."* Claude calls Kasuwa's MCP server, and the store is live.
-- A buyer anywhere (say, a Nigerian abroad buying for family at home) pays in **USD₮ on Celo** using x402. It's gasless, and any Celo wallet works.
-- The Kasuwa agent converts USD₮ → **cNGN on Textile FX** and pays the seller's own wallet **exactly the naira price**.
-- AI agents can shop too. **Self Agent ID** decides which agents get served: only agents with a verified human behind them.
+- **Live:** https://kasuwa.brimble.app · MCP server: `https://kasuwa.brimble.app/mcp`
+- **Agent wallet / x402 PayTo:** [`0x8CB78fb7e5F84Ca252937D1aEE3D57DE873d77A7`](https://celoscan.io/address/0x8CB78fb7e5F84Ca252937D1aEE3D57DE873d77A7)
+- **ERC-8004 agent:** #10260 ([registration tx](https://celoscan.io/tx/0xeed7030f3eaa48adbabe5a2a87d3d8e1a32364c5ea2a447b4859531cb21ade45))
+- **Attribution tag:** `celo_c5d76f6c4363`, on every transaction the agent sends
 
 Built for Celo's *Agents Open for Business* hackathon. Tracks: **Stablecoin Corridors (Textile FX)** and **Self Agent ID: Verified Agent Payments**.
+
+## The problem
+
+A seller on Instagram or WhatsApp in Lagos has customers abroad (cousins in London, friends in Houston) who want to buy for family at home. Today that sale needs a bank transfer, a remittance app or a middleman, takes days and loses 5–10% to FX spreads. Many sellers simply turn diaspora buyers away.
+
+With Kasuwa the buyer pays dollars from any Celo wallet, without gas, and the seller has naira in their wallet seconds later. In our mainnet test orders, the time from payment to seller payout was **7 seconds**.
+
+## Proof on Celo mainnet
+
+Two complete orders through the live app, one bought in the browser and one through Claude:
+
+| | Digital: Jollof Recipe Ebook | Physical: Ankara Tote |
+|---|---|---|
+| Order | `ord_1dfffcc27a45` | [`ord_658492244ff3`](https://kasuwa.brimble.app/orders/ord_658492244ff3) |
+| Buyer pays 2.1 USD₮ (x402) | [0xf4d6…04fc](https://celoscan.io/tx/0xf4d6f07f099c5fcea240dfb3cf42e9daf298bbfccbb94635f5fca2518d1104fc) | [0xaefe…666a](https://celoscan.io/tx/0xaefe755d834ec0dc93242680b472bca0ca089f98cb00517c90700d7ad35d666a) |
+| Textile FX: USD₮ → exactly ₦3,000 cNGN | [0x6978…d7c8](https://celoscan.io/tx/0x6978c7a8be918790c1c2904e21e98b37f6d786b59994d441ee484af4aa49d7c8) | [0x1a46…4af7](https://celoscan.io/tx/0x1a4634cf3e162ddae14e8f0673b8f0ade97c94a72489086cf85f6c2eb2394af7) |
+| Seller receives ₦3,000 cNGN | [0x089e…56fd](https://celoscan.io/tx/0x089ea4ef6956ef19b7e3af0aa01343c97858367177884656c3acfb9db3f656fd) | [0x305c…d118](https://celoscan.io/tx/0x305ca4c3a5d78c69f40d6775b15ffbe47ff9224ae303e1f2c405fee1752fd118) |
+| Delivery | Download link handed over on payment | Address passed to the seller |
+
+The Textile approvals, swaps and payouts all carry `celo_c5d76f6c4363`. Buyer payments are settled by Celo's x402 facilitator, which cannot write tags yet; they are paid to the agent wallet, which is the registered PayTo address.
 
 ## How it works
 
 ```
 Seller ──(Claude + MCP)──▶ create_store / add_product ──▶ storefront page
 Buyer  ──(browser wallet)─┐
-Agent  ──(Self Agent ID)──┴▶ order (price locked 15 min)
+Agent  ──(Self Agent ID)──┴▶ order (USD₮ price locked 15 min)
                               │  x402 v2, USD₮, EIP-3009 (gasless for the buyer)
                               ▼
-                     Kasuwa agent wallet  ──▶ Textile FX RFQ: USD₮ → cNGN   (tagged tx)
-                                          ──▶ cNGN transfer to seller wallet (tagged tx)
+                     Kasuwa agent wallet ──▶ Textile FX RFQ: USD₮ → cNGN   (tagged tx)
+                                         ──▶ cNGN transfer to seller wallet (tagged tx)
+                                         ──▶ digital goods: link/code handed to the buyer
 ```
+
+1. **Checkout.** Sellers price in whole naira. Kasuwa asks Textile for an indicative exact-output quote (how much USD₮ buys exactly ₦X of cNGN), adds a 1.5% buffer (`PRICE_BUFFER_BPS`), and locks that USD₮ price for 15 minutes.
+2. **Payment.** The buyer pays the order's x402 endpoint. People pay from the order page with MetaMask, Rabby or another Celo wallet; agents pay with any x402 v2 client. Celo's facilitator settles to the agent wallet.
+3. **Conversion.** The agent requests a **firm** exact-output Textile quote bound to its own wallet, approves if needed, and broadcasts Textile's swap transaction with our tag appended.
+4. **Payout.** The agent sends exactly the order's naira amount of cNGN to the seller's payout wallet. Whatever is left of the buffer stays in the agent wallet as float.
+5. **Delivery.** Physical orders give the seller the buyer's address. Digital products carry a private link or code that only the seller and paid orders can see. It is returned on the order page and in the x402 payment response the moment payment settles.
+
+## Self Agent ID: who gets served, and how much
+
+`POST /api/agent/orders` is the checkout for AI agents. The human proof changes what happens:
+
+| Agent | Result |
+|---|---|
+| No Self Agent ID signature | **403** `self_agent_id_required` |
+| Signs correctly with the Self SDK, but no verified human behind its key | **403** `self_agent_id_required` ("Agent not verified on-chain") |
+| Verified human behind it | Served, up to a **per-person budget**: 20 USD₮ per rolling 24h (`SELF_HUMAN_DAILY_MAX_USDT`) |
+| Another agent run by the **same** person | Shares that same budget, then gets **429** `per_person_limit_reached` |
+
+The budget is keyed by the human's Self **nullifier**, which is identical for every agent one person registers, so starting more agents does not raise the limit. Open orders hold their share until they are paid or their price lock lapses. The sybil check stays on (up to 3 agents per person, `SELF_SYBIL_LIMIT`), because with it off the verifier returns no nullifier.
+
+Where it happens:
+- Signature and on-chain registry check on the raw request body: [`lib/self.ts#L39`](lib/self.ts#L39)
+- Serve / refuse / limit decision: [`app/api/agent/orders/route.ts#L48-L81`](app/api/agent/orders/route.ts#L48-L81)
+- Per-person ledger: [`lib/human-limits.ts`](lib/human-limits.ts)
+
+Try the refusals against the live app:
+
+```bash
+PUBLIC_URL=https://kasuwa.brimble.app npm run agent-refused -- prd_96bb5db7abe7
+```
+
+## Reproduce the core flow
+
+**As a seller, in Claude.** Settings → Connectors → *Add custom connector* → `https://kasuwa.brimble.app/mcp`. Then in a new chat:
+
+> Create a Kasuwa store called "My Shop" by <your name>, payout address 0x…(your Celo wallet). Add a digital product "Test Ebook", ₦3,000, link https://… and a physical product "Test Bag", ₦3,000.
+
+**As a buyer.** Open the store link Claude returns, pick a product, and pay about 2.1 USD₮ from a Celo wallet that holds USD₮; no CELO is needed. The order page shows the payment, the Textile conversion and the payout as they happen, with Celoscan links. For the digital product, the download appears as soon as the payment settles.
+
+**As an agent.** `scripts/agent-buyer.ts` signs its request with Self Agent ID, creates an order and pays over x402:
+
+```bash
+BUYER_PRIVATE_KEY=0x… PUBLIC_URL=https://kasuwa.brimble.app npm run agent-buyer -- <productId> "Name" "+234…"
+```
+
+## MCP tools
+
+- **Seller:** `create_store`, `add_product` (physical or digital), `update_product`, `list_orders`, `retry_order`
+- **Buyer:** `find_products`, `view_store`, `buy_product`, `order_status`
+- **Other:** `agent_info` (wallet, balances, ERC-8004 id, attribution code)
+
+## Code map
 
 | Piece | Where |
 |---|---|
-| MCP server (Streamable HTTP) at `/mcp` | `app/mcp/route.ts`, `lib/mcp.ts` |
-| x402 seller (manual verify/settle, Celo facilitator) | `lib/x402.ts`, `app/api/orders/[id]/pay/route.ts` |
-| Textile FX RFQ v2 taker (TakerControl proof, approve, swap, submit) | `lib/textile.ts` |
-| Settlement pipeline (convert, then pay seller) | `lib/settlement.ts` |
-| ERC-8021 attribution on **every** agent tx | `lib/chain.ts` → `sendTagged` |
-| Self Agent ID gate for agent buyers | `lib/self.ts`, `app/api/agent/orders/route.ts` |
+| MCP server (stateless Streamable HTTP) | `app/mcp/route.ts`, `lib/mcp.ts` |
+| Checkout and pricing (Textile preview + buffer) | `lib/checkout.ts`, `lib/pricing.ts` |
+| x402 seller (verify and settle via Celo's facilitator) | `lib/x402.ts`, `app/api/orders/[id]/pay/route.ts` |
+| Textile FX RFQ v2 taker (proof of control, firm quote, approve, swap) | `lib/textile.ts` |
+| Settlement: convert, then pay the seller; safe to retry | `lib/settlement.ts` |
+| ERC-8021 tag on every agent transaction | [`lib/chain.ts#L58-L61`](lib/chain.ts#L58-L61) (`sendTagged`) |
+| Self Agent ID gate and per-person budget | `lib/self.ts`, `lib/human-limits.ts`, `app/api/agent/orders/route.ts` |
+| Digital delivery (hidden until paid) | `lib/store.ts` (`buyerOrderView`) |
+| Storage: Redis (`REDIS_URL`), Upstash, or a local JSON file | `lib/db.ts` |
 | ERC-8004 registration | `scripts/register-agent.ts` |
-| Demo buyer agent (Self-signed + x402) | `scripts/agent-buyer.ts` |
 
-### MCP tools
-
-Seller tools: `create_store`, `add_product`, `update_product`, `list_orders`, `retry_order`
-Buyer tools: `find_products`, `view_store`, `buy_product`, `order_status`
-Other: `agent_info`
-
-### Pricing
-
-Sellers price in whole naira. At checkout, Kasuwa asks Textile FX for an indicative exact-output price (how much USD₮ buys exactly ₦X of cNGN), adds `PRICE_BUFFER_BPS` (default 1.5%), and locks it for 15 minutes. At settlement it requests a **firm** exact-output quote, so the seller receives exactly the listed naira amount. The buffer covers rate moves and Textile's fee, and whatever is left over stays in the agent wallet as float. Textile's minimum is about $1 per conversion.
-
-## Run locally
+## Run it yourself
 
 ```bash
 npm install
-cp .env.example .env      # fill it in (see the checklist below)
-npm run wallet            # generates the agent wallet key
-npm run dev               # http://localhost:3000, MCP at http://localhost:3000/mcp
-npm run textile-check     # live indicative USD₮→cNGN price
+cp .env.example .env        # fill it in; comments explain each variable
+npm run wallet              # generates an agent wallet key → AGENT_PRIVATE_KEY
+npm run textile-check       # live indicative USD₮ → cNGN price, sends nothing
+npm run textile-check -- --firm   # firm quote bound to your wallet, sends nothing
+npm run dev                 # http://localhost:3000, MCP at /mcp
 ```
 
-Claude chat can only reach a public HTTPS URL, so deploy before connecting it (see below).
-
-## Deploy (Vercel + Upstash, both free)
-
-1. Push this repo to a **public** GitHub repo (the hackathon requires it).
-2. On vercel.com, import the repo.
-3. In Vercel → Storage, add an **Upstash Redis** database. It sets `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for you.
-4. Add the other env vars from `.env.example`. Set `PUBLIC_URL` to your Vercel URL.
-5. Redeploy. Then in Claude go to Settings → Connectors → Add custom connector → `https://YOUR-APP.vercel.app/mcp`.
+Fund the agent wallet with a little CELO for gas and a few USD₮ as float. Textile's minimum is about $1 per conversion. Claude can only reach a public HTTPS URL, so deploy before connecting it. The live app runs on Brimble with Brimble Redis (`brimble.toml`). Any Node host works, and with Upstash Redis it also runs on Vercel.
 
 ## Tagging
 
-Every transaction the agent sends (Textile approval, Textile swap, cNGN payout, ERC-8004 registration) has the ERC-8021 suffix for `ATTRIBUTION_CODE` appended to its calldata. Check any tx:
+Every transaction the agent sends (Textile approval, Textile swap, cNGN payout, ERC-8004 registration) goes through `sendTagged`, which appends the ERC-8021 suffix for `ATTRIBUTION_CODE` to its calldata. Check any of them:
 
 ```ts
 import { verifyTx } from "@celo/attribution-tags";
-await verifyTx({ client, hash }); // → { codes: ["your_code"], schemaId: 0 }
+await verifyTx({ client, hash }); // → { codes: ["celo_c5d76f6c4363"], schemaId: 0 }
 ```
-
-Buyer x402 payments are settled by Celo's facilitator, which can't write tags yet. The 402 response declares our code through the `builder-code` extension, and **the agent wallet is the x402 PayTo address**, so register it as your PayTo address on Loops House.
 
 ## License
 
