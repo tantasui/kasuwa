@@ -6,9 +6,20 @@ Deadline: **Mon 7 Dec, 09:00 GMT (10:00 Lagos)**.
 Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet orders).
 - [ ] **Brimble env:** set `DEPOSIT_MNEMONIC` (new, backed up offline), `DEPOSIT_TOLERANCE_BPS=300`, `CRON_SECRET`,
       `ENABLE_INTERNAL_TICKER=true`; optionally `RESEND_API_KEY` + `EMAIL_FROM`. Redeploy.
-- [ ] **Pay by address on mainnet:** order something, send USD₮ on Celo to its deposit address (ideally from an exchange).
-      Check that the order page flips to paid within a few seconds, and that the sweep tx on Celoscan shows gas paid in USD₮ and is tagged.
-- [ ] **Refund path:** see the 5-step manual test in the PR/hand-off notes (forced failure → refund).
+- [ ] **Manual test on mainnet (about 5 USD₮ total):**
+  1. After the redeploy, check that the logs show `[tick] internal ticker on`. Then
+     `curl -X POST https://kasuwa.brimble.app/api/cron/tick -H "x-cron-secret: $CRON_SECRET"` should return `"ran":true`
+     (or `false` if the internal ticker held the lock that second).
+  2. **Exchange-style deposit:** open a ₦3,000 product in a browser *without* a wallet, check out, then withdraw the
+     shown USD₮ amount from an exchange (network **Celo**) or MiniPay to the order's deposit address. The page should
+     flip to paid within about 5s of arrival, then to completed. On Celoscan, the *sweep* tx comes from the deposit
+     address, pays its fee in USD₮ and ends with the tag. /proof should show `sweep · tagged ✓`.
+  3. **Browser x402:** a second order, paid with the wallet button. It should complete, with payout and tags on /proof.
+  4. **Forced failure → refund:** a third order. Put your own wallet as the refund address, pay with the wallet
+     button, *then also* send 0.1 USD₮ to that order's deposit address (a double payment). Within about a minute,
+     the tick should sweep it and send it back to you: a tagged refund tx, also listed on the order page.
+  5. Run `mark_test_order` on these orders if you don't want them in /proof totals. Then open the seller dashboard
+     link from `create_store` (or `/dashboard/<slug>` + paste the token) and check earnings and receipts.
 - [ ] Mark any test orders with `mark_test_order` so /proof shows only real ones.
 - [ ] Real seller + 3–5 real buyers (step 8), demo video, Loops form, X post.
 - [ ] Self Agent ID registration for the buyer agent when the passport is back (step 9).
