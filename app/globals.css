@@ -1,5 +1,5 @@
 :root {
-  --bg: #fffdf6;
+  --bg: #ffffff;
   --card: #ffffff;
   --ink: #10231a;
   --muted: #5a6660;
@@ -11,7 +11,12 @@
   --radius: 14px;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); }
+html { background: #eef6f0; }
+body {
+  margin: 0; color: var(--ink); min-height: 100vh;
+  /* white at the top, fading into a whisper of the brand green */
+  background: linear-gradient(170deg, #ffffff 0%, #fbfdfb 35%, #f1f8f3 70%, #e6f2ea 100%);
+}
 body { font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--brand); }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 64px; }
