@@ -35,7 +35,7 @@ The Textile approvals, swaps and payouts all carry `celo_c5d76f6c4363`. Buyer pa
 ## How it works
 
 ```
-Seller ──(Claude + MCP)──▶ create_store / add_product ──▶ storefront page
+Seller ──(on-site chat, or Claude + MCP)──▶ create_store / add_product ──▶ storefront page
 Buyer  ──(browser wallet)─┐
 Agent  ──(Self Agent ID)──┴▶ order (USD₮ price locked 15 min)
                               │  x402 v2, USD₮, EIP-3009 (gasless for the buyer)
@@ -52,6 +52,14 @@ Agent  ──(Self Agent ID)──┴▶ order (USD₮ price locked 15 min)
 3. **Conversion.** The agent requests a **firm** exact-output Textile quote bound to its own wallet, approves if needed, and broadcasts Textile's swap transaction with our tag appended.
 4. **Payout.** The agent sends exactly the order's naira amount of cNGN to the seller's payout wallet. Whatever is left of the buffer stays in the agent wallet as float.
 5. **Delivery.** Physical orders give the seller the buyer's address. Digital products carry a private link or code that only the seller and paid orders can see. It is returned on the order page and in the x402 payment response the moment payment settles.
+
+## The on-site seller assistant
+
+Sellers don't need Claude: the chat on the landing page builds the store. It runs on the Vercel AI SDK (`LLM_PROVIDER=anthropic|google`, default `claude-haiku-5-5`) and uses the **same tool code as the MCP server** (`lib/tools.ts`), limited to the seller tools: `create_store`, `add_product`, `update_product`, `update_store`, `view_store`, `list_orders`.
+
+- **The admin token never reaches the model.** `create_store`'s token is stripped from what the model sees and kept server-side under the chat's httpOnly session cookie; the store tools take no `storeSlug`/`adminToken` input and the server injects both. The "My dashboard" button goes through `/api/chat/dashboard`, which redirects with the token in the URL fragment. A test runs a full multi-step conversation against a mock model and checks every prompt for the token.
+- **Photos** go to Cloudflare R2 (JPEG/PNG/WebP, 5 MB max, checked by their bytes) and are shown to the model, which suggests a name and description and uses the public URL as the product image. Without R2 the upload button is hidden and sellers paste image links.
+- **Limits:** a Cloudflare Turnstile check before the first message, 40 messages and 3 new stores per IP per day, 20 photos per IP per day, and a global daily budget (`LLM_DAILY_BUDGET_USD`) estimated from token usage. Every refusal points to the MCP connector instead.
 
 ## When something goes wrong
 
@@ -115,7 +123,9 @@ BUYER_PRIVATE_KEY=0x… PUBLIC_URL=https://myshopai.store npm run agent-buyer --
 
 | Piece | Where |
 |---|---|
+| Tools: schemas + handlers, shared by MCP and the chat | `lib/tools.ts` |
 | MCP server (stateless Streamable HTTP) | `app/mcp/route.ts`, `lib/mcp.ts` |
+| On-site seller chat: tools, prompt, limits, photo uploads | `lib/chat.ts`, `lib/chat-guard.ts`, `lib/r2.ts`, `app/api/chat/*`, `components/SellerChat.tsx` |
 | Checkout and pricing (Textile preview + buffer) | `lib/checkout.ts`, `lib/pricing.ts` |
 | x402 seller (verify and settle via Celo's facilitator) | `lib/x402.ts`, `app/api/orders/[id]/pay/route.ts` |
 | Textile FX RFQ v2 taker (proof of control, firm quote, approve, swap) | `lib/textile.ts` |
@@ -129,7 +139,7 @@ BUYER_PRIVATE_KEY=0x… PUBLIC_URL=https://myshopai.store npm run agent-buyer --
 | Seller emails (SendByte) | `lib/notify.ts` |
 | BigInt payment math | `lib/money.ts` |
 | Storage: Redis (`REDIS_URL`), Upstash, or a local JSON file | `lib/db.ts` |
-| ERC-8004 registration | `scripts/register-agent.ts` |
+| ERC-8004 registration and URI update | `scripts/register-agent.ts`, `scripts/update-agent-uri.ts` |
 
 ## Run it yourself
 

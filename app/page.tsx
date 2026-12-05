@@ -3,6 +3,10 @@ import { formatNgn } from "@/lib/pricing";
 import { getProof } from "@/lib/proof";
 import { listProducts, listStores } from "@/lib/store";
 import CopyText from "@/components/CopyText";
+import SellerChat from "@/components/SellerChat";
+import { chatEnabled } from "@/lib/chat";
+import { turnstileEnabled } from "@/lib/chat-guard";
+import { uploadsEnabled } from "@/lib/r2";
 
 export const dynamic = "force-dynamic";
 
@@ -30,11 +34,11 @@ export default async function Home() {
           <span className="line">Open a store in a chat.</span> <span className="line">Get paid in <em>naira</em>.</span>
         </h1>
         <p className="hero-lead">
-          Tell Claude what you sell. MyShop AI builds your store, takes USD₮ from buyers anywhere, from any wallet or
-          exchange, and pays your own wallet the naira price seconds later.
+          Tell the assistant below what you sell. It builds your store, takes USD₮ from buyers anywhere, from any wallet
+          or exchange, and pays your own wallet the naira price seconds later.
         </p>
         <div className="hero-actions">
-          <a className="btn pill-btn yellow" href="#start">
+          <a className="btn pill-btn yellow" href="#build">
             Open your store
           </a>
           <a className="btn pill-btn outline" href="/proof">
@@ -46,19 +50,12 @@ export default async function Home() {
       <div className="showcase">
         <div className="showcase-frame">
           <div className="showcase-grid">
-            <figure className="panel chat" style={{ margin: 0 }} aria-label="Example: opening a store in Claude">
-              <div className="panel-head">
-                <span>Claude, with MyShop AI connected</span>
-                <span>Example</span>
-              </div>
-              <p className="msg me">Make me a store for my ankara totes, ₦3,000 each. Pay me at 0x1321…9AF4.</p>
-              <p className="msg them">
-                <span className="who">MyShop AI</span>
-                Done. Your store is live at <code>{host}/s/your-store</code>. Share it on WhatsApp or Instagram. Every
-                tote lands in your wallet as ₦3,000.
-              </p>
-              <p className="msg me">Someone in London just bought one!</p>
-            </figure>
+            <SellerChat
+              enabled={chatEnabled()}
+              siteKey={turnstileEnabled() ? process.env.TURNSTILE_SITE_KEY : undefined}
+              uploads={uploadsEnabled()}
+              mcpUrl={`${config.publicUrl}/mcp`}
+            />
 
             <div className="panel order">
               <div className="panel-head">
@@ -99,8 +96,8 @@ export default async function Home() {
           <div>
             <h2>Your store opens in a chat.</h2>
             <p>
-              Tell Claude your shop name, what you sell and your prices in naira. MyShop AI builds the page, sets the prices and
-              gives you one link to share on WhatsApp, Instagram or TikTok.
+              Tell the assistant your shop name, what you sell and your prices in naira, and send a photo. It builds the
+              page and gives you one link to share on WhatsApp, Instagram or TikTok.
             </p>
           </div>
           <div className="story-art" aria-hidden="true">
@@ -161,7 +158,7 @@ export default async function Home() {
       <main className="wrap" style={{ paddingTop: 0 }}>
         <section className="cta" id="start" aria-labelledby="start-title">
           <h2 id="start-title">
-            Open your store <span>in three messages.</span>
+            Prefer Claude? <span>Connect it in three steps.</span>
           </h2>
           <ol>
             <li>

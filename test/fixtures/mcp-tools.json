@@ -1,0 +1,490 @@
+[
+  {
+    "name": "create_store",
+    "title": "Create a store",
+    "description": "Open a new MyShop AI storefront. Returns the public store link and an admin token the seller needs for all other seller tools. The payout address is the Celo wallet that receives naira (cNGN) for every sale.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Store name, e.g. 'Ada's Ankara Bags'"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Seller's name"
+        },
+        "payoutAddress": {
+          "type": "string",
+          "description": "Seller's Celo wallet address (0x…), e.g. their MiniPay address"
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "One line about the store"
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "WhatsApp/phone/Instagram buyers can reach"
+        },
+        "sellerEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Optional, private: email for new-order, payout and refund notices"
+        }
+      },
+      "required": [
+        "storeName",
+        "ownerName",
+        "payoutAddress"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "add_product",
+    "title": "Add a product",
+    "description": "Add an item to a store. Price is in whole naira. Image must be a public https URL if given. For a digital product (e-book, template, course, preset, licence…) set kind=digital and give a private deliveryUrl and/or deliveryText: buyers only see it after paying, and it is handed over instantly.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        },
+        "adminToken": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "priceNgn": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "Price in naira, e.g. 25000"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "imageUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "stock": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Units available; omit for unlimited"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "physical",
+            "digital"
+          ],
+          "default": "physical",
+          "description": "physical = seller delivers; digital = handed over automatically"
+        },
+        "deliveryUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Digital only, PRIVATE: https link the buyer gets after paying"
+        },
+        "deliveryText": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Digital only, PRIVATE: code, licence key or instructions shown after paying"
+        }
+      },
+      "required": [
+        "storeSlug",
+        "adminToken",
+        "name",
+        "priceNgn"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "update_product",
+    "title": "Update a product",
+    "description": "Change a product's name, price, description, image, stock, kind or private digital delivery (deliveryUrl/deliveryText), or hide it (active=false). Fixing a digital link also fixes it for past buyers.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        },
+        "adminToken": {
+          "type": "string"
+        },
+        "productId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "priceNgn": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "imageUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "stock": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "physical",
+            "digital"
+          ]
+        },
+        "deliveryUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "deliveryText": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "storeSlug",
+        "adminToken",
+        "productId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "update_store",
+    "title": "Update a store",
+    "description": "Change a store's name, tagline, public contact, or the private seller email that gets new-order, payout and refund notices. Pass sellerEmail as an empty string to stop emails. The payout address can't be changed here.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        },
+        "adminToken": {
+          "type": "string"
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "sellerEmail": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "email"
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        }
+      },
+      "required": [
+        "storeSlug",
+        "adminToken"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_orders",
+    "title": "List store orders",
+    "description": "See a store's orders, who to deliver to, and the onchain receipts for each payment and payout.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        },
+        "adminToken": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "storeSlug",
+        "adminToken"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "retry_order",
+    "title": "Retry a stuck order",
+    "description": "If an order shows needs_attention (e.g. Textile had no quote for a moment), run the conversion and payout again.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        },
+        "adminToken": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "storeSlug",
+        "adminToken",
+        "orderId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "mark_test_order",
+    "title": "Mark an order as a test",
+    "description": "Flag one of this store's orders as a test (or unflag it). Test orders stay in list_orders but are left out of the public /proof page and its totals.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        },
+        "adminToken": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "test": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "required": [
+        "storeSlug",
+        "adminToken",
+        "orderId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "find_products",
+    "title": "Find products",
+    "description": "Search every MyShop AI store. Leave query empty to browse everything. Prices are in naira.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "maxPriceNgn": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "view_store",
+    "title": "View a store",
+    "description": "Show a store's details and products with naira prices and the current USD₮ price.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "storeSlug"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "buy_product",
+    "title": "Buy a product",
+    "description": "Start a purchase. Locks the USD₮ price for 15 minutes and returns a pay link. Give the pay link to the buyer: they open it and pay with any Celo wallet (MiniPay, MetaMask…). An x402 agent can pay the x402 URL directly. Digital products need no delivery address: the link/code appears on the pay page (and in order_status) once paid.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 1
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Who the order is for"
+        },
+        "buyerContact": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Phone/WhatsApp/email for delivery"
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Physical products only"
+        },
+        "refundAddress": {
+          "type": "string",
+          "description": "Optional Celo wallet for refunds. Recommended if the buyer pays from an exchange, which can't receive refunds at its sending address"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "productId",
+        "buyerName",
+        "buyerContact"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "order_status",
+    "title": "Order status",
+    "description": "Check an order: paid? converted to naira? seller paid? Includes Celoscan links.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "orderId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "set_refund_address",
+    "title": "Set a refund address",
+    "description": "Tell MyShop AI where to send a buyer's refund (a Celo wallet address that can receive USD₮, e.g. MiniPay or Valora; not an exchange deposit address). Use it when order_status says refund_pending; the refund is sent straight away.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string",
+          "description": "0x… Celo address"
+        }
+      },
+      "required": [
+        "orderId",
+        "address"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "agent_info",
+    "title": "About the MyShop AI agent",
+    "description": "The store agent's wallet, ERC-8004 identity and balances.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  }
+]

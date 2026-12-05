@@ -20,6 +20,8 @@ export interface Kv {
   del(key: string): Promise<void>;
   /** Atomically add 1 and return the new value (starts at 1). */
   incr(key: string): Promise<number>;
+  /** Atomically add `by` (an integer) and return the new value. The expiry is set when the key is created. */
+  incrBy(key: string, by: number, ttlSeconds?: number): Promise<number>;
   /** Set only if the key does not exist. Returns true if this call set it. Optional expiry in seconds. */
   setNX(key: string, value: Json, ttlSeconds?: number): Promise<boolean>;
   /** Append a member to a list stored at key (deduplicated). */
@@ -60,6 +62,14 @@ abstract class LocalKv implements Kv {
     const db = await this.data();
     const n = Number(this.live(db, key)?.v ?? 0) + 1;
     db[key] = { v: n };
+    await this.persist();
+    return n;
+  }
+  async incrBy(key: string, by: number, ttlSeconds?: number) {
+    const db = await this.data();
+    const cur = this.live(db, key);
+    const n = Number(cur?.v ?? 0) + by;
+    db[key] = { v: n, exp: cur ? cur.exp : ttlSeconds ? Date.now() + ttlSeconds * 1000 : undefined };
     await this.persist();
     return n;
   }
@@ -150,6 +160,12 @@ class UpstashKv implements Kv {
   async incr(key: string) {
     return (await this.redis()).incr(key);
   }
+  async incrBy(key: string, by: number, ttlSeconds?: number) {
+    const r = await this.redis();
+    const n = await r.incrby(key, by);
+    if (ttlSeconds && n === by) await r.expire(key, ttlSeconds);
+    return n;
+  }
   async setNX(key: string, value: Json, ttlSeconds?: number) {
     const r = await (await this.redis()).set(key, value, ttlSeconds ? { nx: true, ex: ttlSeconds } : { nx: true });
     return r === "OK";
@@ -191,6 +207,12 @@ class RedisKv implements Kv {
   }
   async incr(key: string) {
     return (await this.redis()).incr(key);
+  }
+  async incrBy(key: string, by: number, ttlSeconds?: number) {
+    const r = await this.redis();
+    const n = await r.incrby(key, by);
+    if (ttlSeconds && n === by) await r.expire(key, ttlSeconds);
+    return n;
   }
   async setNX(key: string, value: Json, ttlSeconds?: number) {
     const r = ttlSeconds

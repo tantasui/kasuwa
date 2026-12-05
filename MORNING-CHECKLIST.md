@@ -20,6 +20,13 @@ Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet
      the tick should sweep it and send it back to you: a tagged refund tx, also listed on the order page.
   5. Run `mark_test_order` on these orders if you don't want them in /proof totals. Then open the seller dashboard
      link from `create_store` (or `/dashboard/<slug>` + paste the token) and check earnings and receipts.
+- [ ] **On-site assistant:** set `ANTHROPIC_API_KEY` (or `LLM_PROVIDER=google` + `GOOGLE_GENERATIVE_AI_API_KEY`),
+      `LLM_DAILY_BUDGET_USD`, `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET`, and the five `R2_*` vars. Redeploy, then:
+  1. On myshopai.store in a private window, tap "I sell ankara bags". The Turnstile check passes and a reply streams in.
+  2. Answer one question at a time, give your MiniPay address. A green "store is live" card appears with Open my store,
+     Share on WhatsApp and My dashboard; the dashboard opens with your orders, no token pasted.
+  3. Tap the camera, send a product photo, accept the suggested name, give a price. A product card with the photo
+     appears; open it and check the photo, name and price on the product page.
 - [ ] Mark any test orders with `mark_test_order` so /proof shows only real ones.
 - [ ] Real seller + 3–5 real buyers (step 8), demo video, Loops form, X post.
 - [ ] Self Agent ID registration for the buyer agent when the passport is back (step 9).

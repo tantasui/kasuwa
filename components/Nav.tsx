@@ -13,7 +13,7 @@ export default function Nav() {
       <div className="nav-links">
         <a href="/proof">Proof</a>
         {home ? (
-          <a className="btn pill-btn yellow small" href="#start">
+          <a className="btn pill-btn yellow small" href="#build">
             Open a store
           </a>
         ) : (
