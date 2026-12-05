@@ -10,6 +10,8 @@ export const chainState = {
   balances: new Map<string, bigint>(), // lowercase address → USD₮ atomic
   gasPrice18: 9_000_000_000n,
   failFeeCurrency: false,
+  /** lowercase address → nonce; ≥1000 looks like an exchange hot wallet */
+  nonces: new Map<string, number>(),
 };
 
 let n = 0;
@@ -17,6 +19,7 @@ export function resetChain() {
   sent.length = 0;
   chainState.balances.clear();
   chainState.failFeeCurrency = false;
+  chainState.nonces.clear();
 }
 
 vi.mock("viem", async (orig) => {
@@ -30,6 +33,8 @@ vi.mock("viem", async (orig) => {
     waitForTransactionReceipt: async ({ hash }: { hash: string }) => ({ status: "success", transactionHash: hash, logs: [] }),
     getTransactionReceipt: async () => ({ logs: [] }),
     getLogs: async () => [],
+    getCode: async () => undefined,
+    getTransactionCount: async ({ address }: { address: string }) => chainState.nonces.get(address.toLowerCase()) ?? 0,
   };
   return {
     ...real,

@@ -11,6 +11,7 @@ import { config, isAddress, TOKENS } from "./config";
 import { agentAccount, erc20Balance, explorerTx } from "./chain";
 import { describeOrder, startCheckout } from "./checkout";
 import { formatNgn, priceNgnInUsdt } from "./pricing";
+import { setRefundAddress } from "./refund";
 import { settleOrder } from "./settlement";
 import {
   addProduct,
@@ -210,6 +211,11 @@ export function buildMcpServer() {
           payment: o.payment?.txHash ? explorerTx(o.payment.txHash) : undefined,
           conversion: o.conversion?.swapTx ? explorerTx(o.conversion.swapTx) : undefined,
           payout: o.payout ? explorerTx(o.payout.txHash) : undefined,
+          refunds: o.refunds?.map((r) => ({
+            reason: r.reason,
+            usdt: formatUnits(BigInt(r.amount), 6),
+            tx: r.txHash ? explorerTx(r.txHash) : "waiting for the buyer's refund address",
+          })),
           error: o.error,
           createdAt: o.createdAt,
         }));
@@ -233,7 +239,8 @@ export function buildMcpServer() {
         const store = await authStore(a.storeSlug, a.adminToken);
         const order = await getOrder(a.orderId);
         if (!order || order.storeSlug !== store.slug) throw new Error("No such order in this store.");
-        if (order.status === "awaiting_payment") throw new Error("This order has not been paid yet.");
+        if (["awaiting_payment", "underpaid", "expired"].includes(order.status)) throw new Error("This order has not been paid yet.");
+        if (["refunded", "refund_pending"].includes(order.status)) throw new Error("This order was refunded; nothing to retry.");
         const after = await settleOrder(order.id);
         return ok(`Order is now ${after.status}.${after.error ? ` ${after.error}` : ""}`, publicOrder(after));
       }),
@@ -360,7 +367,12 @@ export function buildMcpServer() {
         const o = await getOrder(a.orderId);
         if (!o) throw new Error("Order not found.");
         const view = await buyerOrderView(o);
-        return ok(`Order ${o.id} is ${o.status}.${view.delivery ? " Digital item ready: see delivery." : ""}`, {
+        const note: Partial<Record<string, string>> = {
+          underpaid: ` Part of the payment arrived; ${view.missingUsdt ? formatUnits(BigInt(view.missingUsdt), 6) : "a little more"} USD₮ is still owed to the same deposit address.`,
+          refund_pending: " A refund is owed but there is no safe address to send it to: ask the buyer for a Celo wallet address and call set_refund_address.",
+          refunded: " The buyer's USD₮ was sent back; see refunds.",
+        };
+        return ok(`Order ${o.id} is ${o.status}.${note[o.status] ?? ""}${view.delivery ? " Digital item ready: see delivery." : ""}`, {
           ...describeOrder(o),
           ...(view.delivery ? { delivery: view.delivery } : {}),
           paidWith: o.payment?.method,
@@ -371,6 +383,29 @@ export function buildMcpServer() {
           payout: o.payout ? explorerTx(o.payout.txHash) : null,
           timeline: o.events,
         });
+      }),
+  );
+
+  server.registerTool(
+    "set_refund_address",
+    {
+      title: "Set a refund address",
+      description:
+        "Tell Kasuwa where to send a buyer's refund (a Celo wallet address that can receive USD₮, e.g. MiniPay or Valora; " +
+        "not an exchange deposit address). Use it when order_status says refund_pending; the refund is sent straight away.",
+      inputSchema: { orderId: z.string(), address: z.string().describe("0x… Celo address") },
+    },
+    async (a) =>
+      wrap(async () => {
+        const { order, retry } = await setRefundAddress(a.orderId, a.address);
+        const after = retry ? await retry() : order;
+        const sent = after.refunds?.filter((r) => r.txHash) ?? [];
+        return ok(
+          retry
+            ? `Refund address saved. Order is now ${after.status}.`
+            : "Refund address saved. If this order ever needs a refund, it goes there.",
+          { orderId: after.id, status: after.status, refunds: sent.map((r) => ({ ...r, amount: formatUnits(BigInt(r.amount), 6), tx: explorerTx(r.txHash!) })) },
+        );
       }),
   );
 

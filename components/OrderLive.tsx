@@ -35,6 +35,41 @@ const LATE_MS = 24 * 3_600_000;
 const WATCHED = ["awaiting_payment", "underpaid", "expired"];
 const FINAL = ["completed", "refunded"];
 
+function RefundAddressForm({ orderId, onSaved }: { orderId: string; onSaved: (o: OrderView) => void }) {
+  const [address, setAddress] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await fetch(`/api/orders/${orderId}/refund-address`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ address }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? "Could not save the address.");
+      onSaved(body);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} style={{ marginTop: 8 }}>
+      <label className="small muted" htmlFor="refund-address">Your Celo wallet address (MiniPay, Valora…, not an exchange deposit address)</label>
+      <input id="refund-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x…" required />
+      <button className="btn" type="submit" disabled={busy} style={{ marginTop: 8 }}>
+        {busy ? "Sending refund…" : "Send my refund here"}
+      </button>
+      {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
+    </form>
+  );
+}
+
 function DigitalDelivery({ delivery }: { delivery: { url?: string; text?: string } }) {
   return (
     <div className="card" style={{ marginTop: 12 }}>
@@ -247,9 +282,14 @@ export default function OrderLive({
           <>
             <strong>Refund needed</strong>
             <p className="small">
-              We could not complete this order and owe you a refund, but we have no safe address to send it to. Reply to the
-              seller with a Celo wallet address, or ask Claude to set a refund address for order <code>{order.id}</code>.
+              We could not complete this order and owe you a refund, but we have no safe address to send it to. Enter a
+              Celo wallet address below, or ask Claude to set a refund address for order <code>{order.id}</code>.
             </p>
+            {order.hasRefundAddress ? (
+              <p className="small muted">Refund address saved; sending now. This page updates by itself.</p>
+            ) : (
+              <RefundAddressForm orderId={order.id} onSaved={setOrder} />
+            )}
           </>
         ) : s === "refunded" ? (
           <>
