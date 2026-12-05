@@ -1,6 +1,17 @@
 # Morning checklist (in order)
 
-Deadline: **Mon 7 Dec, 09:00 GMT (10:00 Lagos)**. Do steps 1–5 today. Each one unblocks the next.
+Deadline: **Mon 7 Dec, 09:00 GMT (10:00 Lagos)**.
+
+## Now (Sat 5 Dec): what's left
+Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet orders).
+- [ ] **Brimble env:** set `DEPOSIT_MNEMONIC` (new, backed up offline), `DEPOSIT_TOLERANCE_BPS=300`, `CRON_SECRET`,
+      `ENABLE_INTERNAL_TICKER=true`; optionally `RESEND_API_KEY` + `EMAIL_FROM`. Redeploy.
+- [ ] **Pay by address on mainnet:** order something, send USD₮ on Celo to its deposit address (ideally from an exchange).
+      Check that the order page flips to paid within a few seconds, and that the sweep tx on Celoscan shows gas paid in USD₮ and is tagged.
+- [ ] **Refund path:** see the 5-step manual test in the PR/hand-off notes (forced failure → refund).
+- [ ] Mark any test orders with `mark_test_order` so /proof shows only real ones.
+- [ ] Real seller + 3–5 real buyers (step 8), demo video, Loops form, X post.
+- [ ] Self Agent ID registration for the buyer agent when the passport is back (step 9).
 
 ## 1. Enroll + repo (10 min)
 - [ ] Enroll on Loops House. Copy your **attribution tag code**.
@@ -58,9 +69,10 @@ Deadline: **Mon 7 Dec, 09:00 GMT (10:00 Lagos)**. Do steps 1–5 today. Each one
 6. Real seller (15s): name, product, what they received.
 
 ## What was tested here, and what wasn't
-- ✅ Typecheck and production build pass.
-- ✅ The MCP server handles initialize, tools/list, create_store, add_product and buy_product.
-- ✅ The full x402 flow (402 → sign → verify → settle → paid → background settlement) ran end to end against a **mock** facilitator.
-- ✅ Attribution suffix encodes and decodes correctly.
-- ⚠️ **Not run live:** Textile FX, the real x402 facilitator and Self Agent ID verification. The build machine couldn't reach those hosts. Step 3 is your live Textile test, so do it first.
-- ⚠️ Check that MiniPay's in-app browser signs the x402 payment (EIP-712). If it doesn't, use MetaMask mobile.
+- ✅ Typecheck, production build and `npm test` (35 offline Vitest tests) pass.
+- ✅ Live on mainnet: x402 payment → Textile swap → cNGN payout, tagged (two orders); refused-agent 403s; ERC-8004 registration.
+- ✅ Offline tests: deposit index never reused (also under concurrency), one deposit can't pay two orders, settlement
+  idempotent, BigInt tolerance math, parallel ticks run once, sweep/top-up/refund all tagged, test orders left out of /proof.
+- ✅ Locally rendered: share cards (1200×630), /proof, seller dashboard; tag decoding checked against a real mainnet payout.
+- ⚠️ **Not yet run on mainnet:** the deposit sweep with gas in USD₮ (fee abstraction) and its CELO top-up fallback;
+  refunds; the exchange hot-wallet heuristic (nonce ≥ 1000 or contract → no blind refund); Resend emails.
