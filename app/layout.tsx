@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import { config } from "@/lib/config";
 
@@ -11,15 +12,20 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
+const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "800"], variable: "--font-display", display: "swap" });
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={display.variable}>
       <body>
         <nav className="nav">
           <a href="/" className="logo">
             kasuwa<span>.</span>
           </a>
-          <span className="pill">Celo mainnet</span>
+          <div className="nav-links">
+            <a href="/proof">Proof</a>
+            <span className="pill">Celo mainnet</span>
+          </div>
         </nav>
         {children}
         <div className="footer">

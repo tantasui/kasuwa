@@ -129,6 +129,11 @@ export default function OrderLive({
 }) {
   const [order, setOrder] = useState<OrderView>(initial);
   const [paying, setPaying] = useState(false);
+  // Wallet in this browser, or send from an exchange/other app. No injected wallet → the address first.
+  const [method, setMethod] = useState<"wallet" | "address">("wallet");
+  useEffect(() => {
+    if (!window.ethereum && initial.deposit) setMethod("address");
+  }, [initial.deposit]);
   const [error, setError] = useState<string | null>(null);
 
   const depositOpen = !!order.deposit && Date.now() <= Date.parse(order.expiresAt) + LATE_MS;
@@ -192,10 +197,10 @@ export default function OrderLive({
     doneWhen.includes(s) ? "done" : nowWhen.includes(s) ? "now" : "";
 
   return (
-    <div className="row" style={{ marginTop: 12 }}>
+    <div className={`row${["awaiting_payment", "underpaid", "refund_pending"].includes(s) ? " pay-first" : ""}`} style={{ marginTop: 12 }}>
       <div>
         <span className={`pill ${["needs_attention", "underpaid", "refund_pending"].includes(s) ? "warn" : ["expired", "refunded"].includes(s) ? "bad" : ""}`}>{s.replace(/_/g, " ")}</span>
-        <h1 style={{ fontSize: 30 }}>
+        <h1 className="product-title" style={{ marginTop: 12 }}>
           {order.quantity} × {order.productName}
         </h1>
         <p className="muted">
@@ -242,26 +247,46 @@ export default function OrderLive({
         {order.error && <div className="err">The agent hit a snag: {order.error} (it can be retried by the seller)</div>}
       </div>
 
-      <div className="card">
+      <div className="card buy-card">
+        <div className="band" aria-hidden="true" />
+        <div className="inner">
         {s === "awaiting_payment" ? (
           <>
-            <div className="muted small">Total</div>
-            <div className="price" style={{ fontSize: 28 }}>{usdt} USD₮</div>
-            <div className="small muted">Price locked until {new Date(order.expiresAt).toLocaleTimeString()}</div>
-            <div style={{ marginTop: 16 }}>
-              <button className="btn" onClick={pay} disabled={paying}>
-                {paying ? "Confirm in your wallet…" : `Pay ${usdt} USD₮`}
-              </button>
+            <div className="muted small">You pay</div>
+            <div className="price-big">{usdt} USD₮</div>
+            <div className="small muted">
+              {order.quantity} × {order.productName} · {sellerName} receives {ngn(order.totalNgn)} · price locked until{" "}
+              {new Date(order.expiresAt).toLocaleTimeString()}
             </div>
-            {error && <div className="err">{error}</div>}
-            <p className="small muted" style={{ marginTop: 14 }}>
-              Paying from an AI agent? POST to <code>{order.links.x402}</code> with any x402 v2 client.
-            </p>
             {order.deposit && (
-              <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px dashed var(--line)" }}>
-                <PayByAddress address={order.deposit.address} amount={usdt} uri={order.depositUri} />
+              <div className="method" role="group" aria-label="How are you paying?">
+                <button type="button" aria-pressed={method === "wallet"} onClick={() => setMethod("wallet")}>
+                  Browser wallet
+                </button>
+                <button type="button" aria-pressed={method === "address"} onClick={() => setMethod("address")}>
+                  Exchange or app
+                </button>
               </div>
             )}
+            {method === "wallet" || !order.deposit ? (
+              <div style={{ marginTop: order.deposit ? 0 : 16 }}>
+                <button className="btn" onClick={pay} disabled={paying}>
+                  {paying ? "Confirm in your wallet…" : `Pay ${usdt} USD₮`}
+                </button>
+                <p className="small muted" style={{ margin: "8px 0 0" }}>
+                  MiniPay, Valora, MetaMask or Rabby. You sign once; no gas needed.
+                </p>
+                {error && <div className="err">{error}</div>}
+              </div>
+            ) : (
+              <PayByAddress address={order.deposit.address} amount={usdt} uri={order.depositUri} />
+            )}
+            <details className="more">
+              <summary>Paying from an AI agent?</summary>
+              <p className="small muted">
+                POST to <code>{order.links.x402}</code> with any x402 v2 client.
+              </p>
+            </details>
           </>
         ) : s === "underpaid" && order.deposit ? (
           <PayByAddress
@@ -319,8 +344,8 @@ export default function OrderLive({
             {order.delivery && <DigitalDelivery delivery={order.delivery} />}
           </>
         )}
-        <details style={{ marginTop: 12 }}>
-          <summary className="small">Timeline</summary>
+        <details className="more">
+          <summary>Timeline</summary>
           <ul className="small" style={{ paddingLeft: 18 }}>
             {order.events.map((e, i) => (
               <li key={i}>
@@ -329,6 +354,7 @@ export default function OrderLive({
             ))}
           </ul>
         </details>
+        </div>
       </div>
     </div>
   );

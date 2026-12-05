@@ -43,39 +43,36 @@ export default function PayByAddress({
     }
   }
 
+  const due = missing ?? amount;
   return (
     <div>
-      <strong>Pay from any wallet or exchange</strong>
-      <p className="small muted" style={{ marginTop: 4 }}>
-        Binance, Bybit, MiniPay, Valora… Send USD₮ to this order’s own address. No need to connect anything.
-      </p>
       {missing && (
-        <div className="err" style={{ marginBottom: 8 }}>
-          We received part of the payment. Send {missing} USD₮ more to the same address.
+        <div className="err" style={{ margin: "0 0 10px" }}>
+          Part of your payment arrived. Send {missing} USD₮ more to the same address.
         </div>
       )}
-      <div className="small muted">Amount</div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <span className="price">{missing ?? amount} USD₮</span>
-        <button type="button" className="btn secondary" style={{ width: "auto", padding: "4px 10px", fontSize: 13 }} onClick={() => copy(missing ?? amount, "amount")}>
+      <label htmlFor="pay-amount" style={{ marginTop: 0 }}>Send exactly</label>
+      <div className="field">
+        <span id="pay-amount" className="price-big" style={{ fontSize: 24 }}>{due} USD₮</span>
+        <button type="button" className="btn secondary small" onClick={() => copy(due, "amount")}>
           {copied === "amount" ? "Copied" : "Copy"}
         </button>
       </div>
-      <div className="small muted" style={{ marginTop: 10 }}>Address</div>
-      <code style={{ display: "block" }}>{address}</code>
-      <button type="button" className="btn secondary" style={{ marginTop: 6 }} onClick={() => copy(address, "address")}>
-        {copied === "address" ? "Address copied" : "Copy address"}
-      </button>
+      <label htmlFor="pay-address">To this address</label>
+      <div className="field">
+        <code id="pay-address">{address}</code>
+        <button type="button" className="btn secondary small" onClick={() => copy(address, "address")}>
+          {copied === "address" ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <strong className="network-warn">Send USD₮ on the Celo network only.</strong>
       {qr && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={qr} alt="QR code for the deposit address and amount" width={180} height={180} style={{ display: "block", margin: "12px auto 0" }} />
+        <img className="qr" src={qr} alt="QR code with the address and amount, for wallets that scan" width={180} height={180} />
       )}
-      <div className="pill warn" style={{ marginTop: 12, display: "block", textAlign: "center" }}>
-        Send USD₮ on the Celo network only.
-      </div>
-      <p className="small muted" style={{ marginTop: 8 }}>
-        On an exchange, choose USD₮ → Withdraw → network <strong>Celo</strong>. Exchange fees up to 3% are fine. This page
-        updates by itself when it arrives.
+      <p className="small muted" style={{ marginBottom: 0 }}>
+        On Binance, Bybit or another exchange: USD₮ → Withdraw → network <strong>Celo</strong>. Fees up to 3% are fine.
+        This page moves on by itself when the money arrives.
       </p>
     </div>
   );

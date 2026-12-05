@@ -38,35 +38,47 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <a href={`/s/${store.slug}`} className="small">
         ← {store.name}
       </a>
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="row" style={{ marginTop: 12, alignItems: "start" }}>
         <div>
           {product.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="thumb" src={product.imageUrl} alt={product.name} />
+            <img className="thumb" src={product.imageUrl} alt={product.name} style={{ aspectRatio: "1 / 1", borderRadius: 20 }} />
           ) : (
-            <div className="thumb" />
+            <div className="thumb" style={{ aspectRatio: "1 / 1", borderRadius: 20 }} />
           )}
-          <h1 style={{ fontSize: 32 }}>{product.name}</h1>
-          <div className="price">{formatNgn(product.priceNgn)}</div>
-          {usdt && <div className="small muted">≈ {usdt.usdtDisplay} USD₮ at today’s Textile FX rate</div>}
-          <span className="pill" style={{ marginTop: 8 }}>
-            {digital ? "Digital · you get it right after paying" : "Physical · the seller delivers"}
-          </span>
-          {product.description && <p>{product.description}</p>}
         </div>
-        <div className="card">
-          {soldOut ? (
-            <p>Sold out.</p>
-          ) : (
-            <>
-              <strong>Buy from anywhere</strong>
-              <p className="small muted" style={{ marginTop: 4 }}>
-                Pay in USD₮ with any Celo wallet (MiniPay, MetaMask, Valora). No gas needed. {store.ownerName} gets
-                paid in naira.
-              </p>
-              <CheckoutForm productId={product.id} maxQty={product.stock ?? 20} digital={digital} />
-            </>
-          )}
+        <div>
+          <div className="small muted">
+            {store.name} · {digital ? "Digital, yours right after paying" : `Physical, delivered by ${store.ownerName}`}
+          </div>
+          <h1 className="product-title">{product.name}</h1>
+          <div className="price-big">{formatNgn(product.priceNgn)}</div>
+          {usdt && <div className="small muted">≈ {usdt.usdtDisplay} USD₮ at today’s Textile FX rate</div>}
+          {product.description && <p style={{ margin: "16px 0 20px" }}>{product.description}</p>}
+          {product.stock !== null && product.stock > 0 && <p className="small muted">{product.stock} left</p>}
+
+          <div className="card buy-card" style={{ marginTop: 16 }}>
+            <div className="band" aria-hidden="true" />
+            <div className="inner">
+              {soldOut ? (
+                <p style={{ margin: 0 }}>Sold out. Ask {store.ownerName} when it’s back{store.contact ? `: ${store.contact}` : "."}</p>
+              ) : (
+                <>
+                  <div className="summary">
+                    <span>You pay</span>
+                    <span className="total">{usdt ? `≈ ${usdt.usdtDisplay} USD₮` : "USD₮ on Celo"}</span>
+                    <span className="muted">{store.ownerName} receives</span>
+                    <span className="muted">{formatNgn(product.priceNgn)} in naira</span>
+                  </div>
+                  <p className="small muted" style={{ margin: "10px 0 0" }}>
+                    Pay from any Celo wallet (MiniPay, Valora, MetaMask) with no gas, or send USD₮ from an exchange. You
+                    choose on the next page.
+                  </p>
+                  <CheckoutForm productId={product.id} maxQty={product.stock ?? 20} digital={digital} />
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </main>

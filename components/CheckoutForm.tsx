@@ -47,23 +47,26 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
       ) : (
         <>
           <label htmlFor="quantity">Quantity</label>
-          <input id="quantity" name="quantity" type="number" min={1} max={Math.max(1, maxQty)} defaultValue={1} />
+          <input id="quantity" name="quantity" type="number" inputMode="numeric" min={1} max={Math.max(1, maxQty)} defaultValue={1} />
           <label htmlFor="name">Deliver to (name)</label>
           <input id="name" name="name" required placeholder="e.g. Mama Chioma" />
           <label htmlFor="contact">Phone / WhatsApp</label>
-          <input id="contact" name="contact" required placeholder="+234…" />
+          <input id="contact" name="contact" required type="tel" autoComplete="tel" placeholder="+234…" />
           <label htmlFor="address">Delivery address</label>
           <textarea id="address" name="address" rows={2} placeholder="Street, area, city" />
           <label htmlFor="note">Note to seller (optional)</label>
           <input id="note" name="note" placeholder="Colour, size, gift message…" />
         </>
       )}
-      <label htmlFor="refundAddress">Refund address (optional)</label>
-      <input id="refundAddress" name="refundAddress" placeholder="0x… your Celo wallet" pattern="^0x[0-9a-fA-F]{40}$" />
-      <p className="small muted">
-        Only used if the order can’t be completed. If you pay from an exchange (Binance, Bybit…), add your own wallet here:
-        refunds can’t go back to an exchange’s sending address.
-      </p>
+      <details className="more">
+        <summary>Paying from an exchange? Add a refund address</summary>
+        <label htmlFor="refundAddress">Refund address (optional)</label>
+        <input id="refundAddress" name="refundAddress" placeholder="0x… your own Celo wallet" pattern="^0x[0-9a-fA-F]{40}$" />
+        <p className="small muted">
+          Only used if the order can’t be completed. Refunds can’t go back to an exchange’s sending address, so give a
+          wallet you control.
+        </p>
+      </details>
       <div style={{ marginTop: 16 }}>
         <button className="btn" disabled={busy}>
           {busy ? "Locking your price…" : "Continue to payment"}
