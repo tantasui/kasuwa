@@ -12,7 +12,7 @@ async function completed(test = false) {
   const payout = await transferTagged(TOKENS.CNGN.address, "0x13210950ef4e705390ae5d39f66f1E5a9c009AF4", 3_000_000_000n);
   order.status = "completed";
   order.payment = { method: "x402", payer: `0x${"a".repeat(39)}${test ? "b" : "c"}`, amount: "2100000", txHash: `0x${"f".repeat(64)}` };
-  order.payout = { txHash: payout, cngnAmount: "3000000000" };
+  order.payout = { txHash: payout, cngnAmount: "3000" };
   order.test = test;
   await saveOrder(order);
   return order;

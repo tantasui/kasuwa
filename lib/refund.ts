@@ -14,6 +14,7 @@ import { getAddress, type Address } from "viem";
 import { TOKENS, isAddress } from "./config";
 import { publicClient, transferTagged } from "./chain";
 import { sweepDeposit } from "./deposit";
+import { notify } from "./notify";
 import { getOrder, saveOrder, type Order } from "./store";
 
 /** A sender with this many outgoing transactions is treated as an exchange hot wallet. */
@@ -72,6 +73,7 @@ export async function refundOrder(order: Order, opts: { reason: string; amount?:
     order.error = undefined;
   }
   await saveOrder(order, `Refunded ${fmt(amount)} USD₮ to ${to} (${opts.reason}, tx ${txHash})`);
+  if (opts.full) notify("refund", order);
   return order;
 }
 
@@ -87,7 +89,10 @@ export async function retryPendingRefund(order: Order): Promise<Order> {
     r.txHash = txHash;
     await saveOrder(order, `Refunded ${fmt(BigInt(r.amount))} USD₮ to ${to} (${r.reason}, tx ${txHash})`);
   }
-  if (order.status === "refund_pending") order.status = "refunded";
+  if (order.status === "refund_pending") {
+    order.status = "refunded";
+    notify("refund", order);
+  }
   await saveOrder(order);
   return order;
 }

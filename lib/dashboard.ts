@@ -27,9 +27,9 @@ export async function dashboardData(slug: string, adminToken: string) {
   const completed = orders.filter((o) => o.status === "completed");
   const count = (s: Order["status"][]) => orders.filter((o) => s.includes(o.status)).length;
   return {
-    store: { slug: store.slug, name: store.name, payoutAddress: store.payoutAddress },
+    store: { slug: store.slug, name: store.name, payoutAddress: store.payoutAddress, sellerEmail: store.sellerEmail },
     nairaEarned: completed.reduce((s, o) => s + o.totalNgn, 0),
-    cngnReceived: completed.reduce((s, o) => s + Number(o.payout?.cngnAmount ?? 0) / 1e6, 0),
+    cngnReceived: completed.reduce((s, o) => s + Number(o.payout?.cngnAmount ?? 0), 0),
     counts: {
       total: orders.length,
       completed: completed.length,
@@ -57,7 +57,7 @@ export async function dashboardData(slug: string, adminToken: string) {
         payout: o.payout ? explorerTx(o.payout.txHash) : undefined,
         refunds: (o.refunds ?? []).filter((r) => r.txHash).map((r) => explorerTx(r.txHash!)),
       },
-      cngnPaid: o.payout ? Number(o.payout.cngnAmount) / 1e6 : undefined,
+      cngnPaid: o.payout ? Number(o.payout.cngnAmount) : undefined,
     })),
   };
 }

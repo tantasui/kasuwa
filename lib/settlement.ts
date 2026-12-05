@@ -12,6 +12,7 @@
 import { formatUnits, parseUnits } from "viem";
 import { TOKENS } from "./config";
 import { withLock } from "./db";
+import { notify } from "./notify";
 import { sweepDeposit } from "./deposit";
 import { shortBeyond } from "./money";
 import { agentAccount, erc20Balance, transferTagged } from "./chain";
@@ -44,6 +45,8 @@ async function run(orderId: string): Promise<Order> {
   if (!store) throw new Error(`Store ${order.storeSlug} not found`);
   const agent = agentAccount().address;
   const cngnNeeded = parseUnits(String(order.totalNgn), TOKENS.CNGN.decimals);
+
+  notify("paid", order); // once per order (deduplicated), never awaited
 
   try {
     // ── Step 0: deposit payments are swept into the agent wallet first ──
@@ -122,6 +125,7 @@ async function run(orderId: string): Promise<Order> {
     order.status = "completed";
     order.error = undefined;
     await saveOrder(order, "Done: seller paid in naira");
+    notify("payout", order);
     return order;
   } catch (e) {
     order.status = "needs_attention";

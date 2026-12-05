@@ -116,6 +116,11 @@ export default function SellerDashboard({ slug }: { slug: string }) {
       <p className="small muted">
         Payouts go to <code>{data.store.payoutAddress}</code> · <a href={`/s/${data.store.slug}`}>view store</a>
       </p>
+      <p className="small muted">
+        {data.store.sellerEmail
+          ? `Order, payout and refund emails go to ${data.store.sellerEmail}.`
+          : "No email set. Ask Claude to “update my store’s seller email” to get notified of orders."}
+      </p>
 
       <div className="grid" style={{ marginTop: 16 }}>
         <div className="card">

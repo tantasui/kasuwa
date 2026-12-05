@@ -11,7 +11,7 @@ describe("seller dashboard", () => {
     await createOrder({ storeSlug: store.slug, productId: "p", productName: "Tote", quantity: 1, totalNgn: 3000, usdtAmount: "2100000", channel: "web", buyer: { name: "Tunde", contact: "0801", address: "Yaba, Lagos" } }, id);
     const o = (await getOrder(id))!;
     o.status = "completed";
-    o.payout = { txHash: `0x${"1".repeat(64)}`, cngnAmount: "3000000000" };
+    o.payout = { txHash: `0x${"1".repeat(64)}`, cngnAmount: "3000" };
     await saveOrder(o);
 
     await expect(dashboardData(store.slug, "wrong")).rejects.toThrow(/admin token/);

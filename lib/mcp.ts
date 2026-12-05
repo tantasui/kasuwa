@@ -30,7 +30,9 @@ import {
   publicOrder,
   saveOrder,
   saveProduct,
+  updateStore,
 } from "./store";
+import { emailEnabled } from "./notify";
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -83,6 +85,11 @@ export function buildMcpServer() {
         payoutAddress: z.string().describe("Seller's Celo wallet address (0x…), e.g. their MiniPay address"),
         tagline: z.string().max(140).optional().describe("One line about the store"),
         contact: z.string().max(120).optional().describe("WhatsApp/phone/Instagram buyers can reach"),
+        sellerEmail: z
+          .string()
+          .email()
+          .optional()
+          .describe("Optional, private: email for new-order, payout and refund notices"),
       },
     },
     async (a) =>
@@ -94,6 +101,7 @@ export function buildMcpServer() {
           payoutAddress: a.payoutAddress as `0x${string}`,
           tagline: a.tagline,
           contact: a.contact,
+          sellerEmail: a.sellerEmail,
         });
         const dashboard = dashboardLink(config.publicUrl, store.slug, adminToken);
         return ok(
@@ -189,6 +197,40 @@ export function buildMcpServer() {
         }
         await saveProduct(p);
         return ok(`Updated "${p.name}".`, p);
+      }),
+  );
+
+  server.registerTool(
+    "update_store",
+    {
+      title: "Update a store",
+      description:
+        "Change a store's name, tagline, public contact, or the private seller email that gets new-order, payout and " +
+        "refund notices. Pass sellerEmail as an empty string to stop emails. The payout address can't be changed here.",
+      inputSchema: {
+        storeSlug: z.string(),
+        adminToken: z.string(),
+        storeName: z.string().min(2).max(60).optional(),
+        tagline: z.string().max(140).optional(),
+        contact: z.string().max(120).optional(),
+        sellerEmail: z.union([z.string().email(), z.literal("")]).optional(),
+      },
+    },
+    async (a) =>
+      wrap(async () => {
+        const store = await authStore(a.storeSlug, a.adminToken);
+        if (a.storeName !== undefined) store.name = a.storeName.trim();
+        if (a.tagline !== undefined) store.tagline = a.tagline.trim();
+        if (a.contact !== undefined) store.contact = a.contact.trim() || undefined;
+        if (a.sellerEmail !== undefined) store.sellerEmail = a.sellerEmail.trim() || undefined;
+        await updateStore(store);
+        return ok(`Updated "${store.name}".`, {
+          storeUrl: storeUrl(store.slug),
+          tagline: store.tagline,
+          contact: store.contact,
+          sellerEmail: store.sellerEmail ?? "none (no emails)",
+          emailsActive: !!store.sellerEmail && emailEnabled(),
+        });
       }),
   );
 

@@ -11,6 +11,8 @@ export interface Store {
   /** Celo address (e.g. the seller's MiniPay wallet) that receives cNGN. */
   payoutAddress: `0x${string}`;
   contact?: string;
+  /** Optional: where order, payout and refund emails go (needs RESEND_API_KEY). Private. */
+  sellerEmail?: string;
   adminTokenHash: string;
   productIds: string[];
   createdAt: string;
@@ -161,6 +163,7 @@ export async function createStore(input: {
   ownerName: string;
   payoutAddress: `0x${string}`;
   contact?: string;
+  sellerEmail?: string;
 }): Promise<{ store: Store; adminToken: string }> {
   let slug = slugify(input.name);
   if (await kv.get(`store:${slug}`)) slug = `${slug}-${randomBytes(2).toString("hex")}`;
@@ -172,6 +175,7 @@ export async function createStore(input: {
     ownerName: input.ownerName.trim(),
     payoutAddress: input.payoutAddress,
     contact: input.contact?.trim(),
+    sellerEmail: input.sellerEmail?.trim() || undefined,
     adminTokenHash: hash(adminToken),
     productIds: [],
     createdAt: now(),
