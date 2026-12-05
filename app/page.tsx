@@ -19,96 +19,165 @@ export default async function Home() {
   const real = proof?.recent.find((o) => o.status === "completed" && o.txs.some((t) => t.kind === "payout"));
   const link = (kind: string) => real?.txs.find((t) => t.kind === kind)?.url;
   const host = config.publicUrl.replace(/^https?:\/\//, "");
+  const usdt = real?.usdt ?? "2.1";
+  const naira = formatNgn(real?.naira ?? 3000);
 
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-frame">
-          <div>
-            <p className="hero-kicker">For sellers on WhatsApp and Instagram, and their customers abroad</p>
-            <h1 id="hero-title">
-              Open a store in a chat. <em>Get paid in naira.</em>
-            </h1>
-            <p className="hero-lead">
-              Tell Claude what you sell. Kasuwa builds the store, takes USD₮ from buyers anywhere, from any wallet or
-              exchange, and pays your own wallet the naira price seconds later.
-            </p>
-            <div className="hero-actions">
-              <a className="btn gold" href="#start">
-                Open a store with Claude
-              </a>
-              <a className="btn ghost" href="/proof">
-                See real payments on Celo
-              </a>
-            </div>
-          </div>
-
-          <figure className="chat" aria-label="Example: opening a store in Claude" style={{ margin: 0 }}>
-            <div className="chat-head">
-              <span>Claude · Kasuwa connector</span>
-              <span>Example</span>
-            </div>
-            <p className="msg me">Make me a store for my ankara totes, ₦15,000 each. Pay me at 0x1321…9AF4.</p>
-            <p className="msg them">
-              <span className="who">Kasuwa</span>
-              Done. Ada’s Ankara Studio is live at <code>{host}/s/ada-s-ankara-studio</code>. Share it anywhere: buyers pay
-              in USD₮ and every tote lands in your wallet as ₦15,000 in cNGN.
-            </p>
-            <figcaption className="chat-event">
-              <span>
-                <strong>New order</strong> · Ankara Tote, paid
-              </span>
-              <span>₦15,000 to Ada</span>
-            </figcaption>
-          </figure>
+        <span className="hero-badge">Live on Celo · sellers paid in naira</span>
+        <h1 id="hero-title">
+          <span className="line">Open a store in a chat.</span> <span className="line">Get paid in <em>naira</em>.</span>
+        </h1>
+        <p className="hero-lead">
+          Tell Claude what you sell. Kasuwa builds your store, takes USD₮ from buyers anywhere, from any wallet or
+          exchange, and pays your own wallet the naira price seconds later.
+        </p>
+        <div className="hero-actions">
+          <a className="btn pill-btn yellow" href="#start">
+            Open your store
+          </a>
+          <a className="btn pill-btn outline" href="/proof">
+            See real payments
+          </a>
         </div>
       </section>
 
+      <div className="showcase">
+        <div className="showcase-frame">
+          <div className="showcase-grid">
+            <figure className="panel chat" style={{ margin: 0 }} aria-label="Example: opening a store in Claude">
+              <div className="panel-head">
+                <span>Claude, with Kasuwa connected</span>
+                <span>Example</span>
+              </div>
+              <p className="msg me">Make me a store for my ankara totes, ₦3,000 each. Pay me at 0x1321…9AF4.</p>
+              <p className="msg them">
+                <span className="who">Kasuwa</span>
+                Done. Your store is live at <code>{host}/s/your-store</code>. Share it on WhatsApp or Instagram. Every
+                tote lands in your wallet as ₦3,000.
+              </p>
+              <p className="msg me">Someone in London just bought one!</p>
+            </figure>
+
+            <div className="panel order">
+              <div className="panel-head">
+                <span>{real ? `${real.item} · ${real.store}` : "1 × Ankara Tote"}</span>
+                <span>{real ? "Real order" : "Example"}</span>
+              </div>
+              <div className="small muted">Buyer paid</div>
+              <div className="order-amount">{usdt} USD₮</div>
+              <ul className="track">
+                <li>
+                  <span className="tick" aria-hidden="true">✓</span>
+                  <span>Paid on Celo</span>
+                  {link("payment") ? <a className="small" href={link("payment")} target="_blank" rel="noreferrer">receipt</a> : <span />}
+                </li>
+                <li>
+                  <span className="tick" aria-hidden="true">✓</span>
+                  <span>Converted on Textile FX</span>
+                  {link("swap") ? <a className="small" href={link("swap")} target="_blank" rel="noreferrer">receipt</a> : <span />}
+                </li>
+                <li className="final">
+                  <span className="tick" aria-hidden="true">✓</span>
+                  <span>Seller received</span>
+                  <span className="v">{naira}</span>
+                </li>
+              </ul>
+              {link("payout") && (
+                <a className="small" href={link("payout")} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 10 }}>
+                  See the payout on Celoscan
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="story">
+        <div className="story-row">
+          <div>
+            <h2>Your store opens in a chat.</h2>
+            <p>
+              Tell Claude your shop name, what you sell and your prices in naira. Kasuwa builds the page, sets the prices and
+              gives you one link to share on WhatsApp, Instagram or TikTok.
+            </p>
+          </div>
+          <div className="story-art" aria-hidden="true">
+            <div className="art-card">
+              <strong style={{ fontSize: 18, color: "var(--green)" }}>Ada’s Ankara Studio</strong>
+              <div className="small muted" style={{ marginBottom: 8 }}>Handmade in Yaba, Lagos</div>
+              <div className="row2"><span>Ankara tote</span><strong>₦3,000</strong></div>
+              <div className="row2"><span>Wax-print bucket hat</span><strong>₦4,500</strong></div>
+              <div className="row2"><span>Jollof recipe e-book</span><strong>₦2,000</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="story-row">
+          <div>
+            <h2>Buyers pay from anywhere.</h2>
+            <p>
+              Your cousin in London pays with MiniPay or any Celo wallet, no gas needed, or sends USD₮ straight from Binance
+              or Bybit to the order’s own address. AI agents can buy too.
+            </p>
+          </div>
+          <div className="story-art" aria-hidden="true">
+            <div className="art-card">
+              <div className="small muted">Send exactly</div>
+              <div className="big">{usdt} USD₮</div>
+              <div className="small muted" style={{ marginTop: 8 }}>To this order’s address</div>
+              <code style={{ fontSize: 13 }}>0x71a9…077C</code>
+              <span className="warn">Send USD₮ on the Celo network only.</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="story-row">
+          <div>
+            <h2>You get naira, seconds later.</h2>
+            <p>
+              The Kasuwa agent converts the payment on Textile FX and sends exactly your price in cNGN to your own wallet. No
+              bank abroad, no middleman, and every step is a public receipt.
+            </p>
+          </div>
+          <div className="story-art" aria-hidden="true">
+            <div className="art-card">
+              <div className="small muted">Paid to your wallet</div>
+              <div className="big">{naira}</div>
+              <div className="row2" style={{ borderTop: "1px solid var(--line)", marginTop: 8 }}>
+                <span className="muted">Buyer paid</span>
+                <strong>{usdt} USD₮</strong>
+              </div>
+              <div className="row2">
+                <span className="muted">Converted on</span>
+                <strong>Textile FX</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <main className="wrap" style={{ paddingTop: 0 }}>
-        <section className="section" id="start" aria-labelledby="start-title">
-          <h2 id="start-title">Open your store in three steps</h2>
-          <p className="muted">You need Claude and a Celo wallet for the naira, MiniPay works. No website, no bank account abroad.</p>
-          <ol className="numbered">
+        <section className="cta" id="start" aria-labelledby="start-title">
+          <h2 id="start-title">
+            Open your store <span>in three messages.</span>
+          </h2>
+          <ol>
             <li>
-              <strong>Add Kasuwa to Claude</strong>
-              <span className="muted">Settings → Connectors → Add custom connector.</span>
+              In Claude, open <strong>Settings → Connectors → Add custom connector</strong>.
             </li>
             <li>
-              <strong>Paste this address</strong>
-              <CopyText text={`${config.publicUrl}/mcp`} />
+              Paste this address:
+              <div style={{ margin: "8px 0 4px" }}>
+                <CopyText text={`${config.publicUrl}/mcp`} />
+              </div>
             </li>
             <li>
-              <strong>Say what you sell</strong>
-              <span className="muted">“Create a store for my business. I sell… Pay me at 0x…”. Claude sends you the link.</span>
+              Say: <strong>“Create a store for my business. I sell… Pay me at 0x…”</strong> A MiniPay address works.
             </li>
           </ol>
         </section>
-
-        {real && (
-          <section className="section" aria-labelledby="real-title">
-            <h2 id="real-title">A real order, start to finish</h2>
-            <p className="muted">
-              {real.item} from {real.store}, paid on Celo mainnet. Every step is a public transaction.
-            </p>
-            <div className="receipt">
-              <div>
-                <div className="label">Buyer paid</div>
-                <div className="value">{real.usdt ? `${real.usdt} USD₮` : "USD₮"}</div>
-                {link("payment") && <a className="small" href={link("payment")} target="_blank" rel="noreferrer">View payment</a>}
-              </div>
-              <div>
-                <div className="label">Converted on Textile FX</div>
-                <div className="value">USD₮ → cNGN</div>
-                {link("swap") && <a className="small" href={link("swap")} target="_blank" rel="noreferrer">View conversion</a>}
-              </div>
-              <div>
-                <div className="label">Seller received</div>
-                <div className="value">{formatNgn(real.naira)}</div>
-                {link("payout") && <a className="small" href={link("payout")} target="_blank" rel="noreferrer">View payout</a>}
-              </div>
-            </div>
-          </section>
-        )}
 
         <section className="section" aria-labelledby="stores-title">
           <h2 id="stores-title">Shop the stores</h2>
@@ -132,10 +201,10 @@ export default async function Home() {
           )}
         </section>
 
-        <section className="section" aria-labelledby="agents-title">
+        <section className="section agents" aria-labelledby="agents-title">
           <h2 id="agents-title">For AI agents</h2>
           <p className="muted">
-            Agents can find products and buy over MCP at <code>{config.publicUrl}/mcp</code>, or check out at{" "}
+            Agents find products and buy over MCP at <code>{config.publicUrl}/mcp</code>, or check out at{" "}
             <code>POST {config.publicUrl}/api/agent/orders</code> and pay with x402 in USD₮. Agents verified with Self
             Agent ID are served; unverified ones are refused.
           </p>

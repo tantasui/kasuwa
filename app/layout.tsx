@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
+import Nav from "@/components/Nav";
 import "./globals.css";
 import { config } from "@/lib/config";
 
@@ -18,15 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={display.variable}>
       <body>
-        <nav className="nav">
-          <a href="/" className="logo">
-            kasuwa<span>.</span>
-          </a>
-          <div className="nav-links">
-            <a href="/proof">Proof</a>
-            <span className="pill">Celo mainnet</span>
-          </div>
-        </nav>
+        <Nav />
         {children}
         <div className="footer">
           Payments in USD₮ on Celo via x402 · converted to cNGN on Textile FX · every agent transaction tagged onchain

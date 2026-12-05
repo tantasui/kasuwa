@@ -10,7 +10,7 @@ export default function CopyText({ text, label = "Copy" }: { text: string; label
       <code>{text}</code>
       <button
         type="button"
-        className="btn secondary small"
+        className="btn pill-btn yellow small"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(text);
