@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "register-agent": "tsx scripts/register-agent.ts",
     "agent-buyer": "tsx scripts/agent-buyer.ts",
+    "agent-refused": "tsx scripts/agent-refused.ts",
     "textile-check": "tsx scripts/textile-check.ts",
     "wallet": "tsx scripts/wallet.ts"
   },
