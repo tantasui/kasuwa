@@ -50,7 +50,8 @@ export interface Order {
   usdtAmount: string;
   channel: "web" | "mcp" | "agent";
   buyer: { name: string; contact: string; address?: string; note?: string };
-  agent?: { address: string; verified: boolean; agentId?: string };
+  /** humanId is the Self nullifier: the same for every agent run by one person. */
+  agent?: { address: string; verified: boolean; agentId?: string; humanId?: string };
   status: OrderStatus;
   payment?: { txHash?: string; payer?: string };
   conversion?: { rfqId?: string; approvalTx?: string; swapTx?: string; usdtIn?: string; cngnOut?: string };

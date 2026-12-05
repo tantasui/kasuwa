@@ -10,7 +10,9 @@ import { config } from "./config";
 let verifier: SelfAgentVerifier | null = null;
 function getVerifier() {
   if (!verifier) {
-    verifier = SelfAgentVerifier.create().network(config.selfNetwork).build();
+    // The sybil check must stay on: with it off the verifier returns no nullifier,
+    // and the per-person spend cap (lib/human-limits.ts) has nothing to key on.
+    verifier = SelfAgentVerifier.create().network(config.selfNetwork).sybilLimit(config.selfSybilLimit).build();
   }
   return verifier;
 }
@@ -20,6 +22,10 @@ export interface AgentIdentity {
   verified: boolean;
   address?: string;
   agentId?: string;
+  /** Self nullifier of the human behind the agent: identical across all of that person's agents. */
+  humanId?: string;
+  /** How many agents this human has registered. */
+  agentCount?: number;
   reason?: string;
 }
 
@@ -43,6 +49,8 @@ export async function identifyAgent(req: Request, rawBody: string): Promise<Agen
       verified: result.valid,
       address: result.agentAddress || undefined,
       agentId: result.agentId ? result.agentId.toString() : undefined,
+      humanId: result.nullifier ? result.nullifier.toString() : undefined,
+      agentCount: result.agentCount ? Number(result.agentCount) : undefined,
       reason: result.valid ? undefined : result.error,
     };
   } catch (e) {

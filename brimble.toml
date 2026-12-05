@@ -1,0 +1,9 @@
+#:schema https://brimble.io/schema/brimble.json
+[databases.kasuwa-redis]
+engine = "redis"
+version = "8"
+region = "eu-central"
+cpu = 0.2
+memory = "0.5gb"
+disk = "10gb"
+public = false

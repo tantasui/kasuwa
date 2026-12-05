@@ -42,6 +42,10 @@ export const config = {
   priceBufferBps: Number(env("PRICE_BUFFER_BPS", "150")),
   fallbackNgnPerUsdt: Number(env("FALLBACK_NGN_PER_USDT", "1600")),
   unverifiedAgentMaxUsdt: Number(env("UNVERIFIED_AGENT_MAX_USDT", "0")),
+  /** Per-person spend cap (USD₮, rolling 24h), shared by every agent the same human runs. */
+  humanDailyMaxUsdt: Number(env("SELF_HUMAN_DAILY_MAX_USDT", "20")),
+  /** Max agents one human may run against this store. Must be ≥1: 0 disables the sybil check and the nullifier. */
+  selfSybilLimit: Math.max(1, Number(env("SELF_SYBIL_LIMIT", "3"))),
   selfNetwork: (env("SELF_NETWORK", "mainnet") === "testnet" ? "testnet" : "mainnet") as "mainnet" | "testnet",
   erc8004AgentId: env("ERC8004_AGENT_ID"),
 };
