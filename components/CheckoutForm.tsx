@@ -22,6 +22,7 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
           contact: String(f.get("contact") || ""),
           address: String(f.get("address") || "") || undefined,
           note: String(f.get("note") || "") || undefined,
+          refundAddress: String(f.get("refundAddress") || "").trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -57,6 +58,12 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
           <input id="note" name="note" placeholder="Colour, size, gift message…" />
         </>
       )}
+      <label htmlFor="refundAddress">Refund address (optional)</label>
+      <input id="refundAddress" name="refundAddress" placeholder="0x… your Celo wallet" pattern="^0x[0-9a-fA-F]{40}$" />
+      <p className="small muted">
+        Only used if the order can’t be completed. If you pay from an exchange (Binance, Bybit…), add your own wallet here:
+        refunds can’t go back to an exchange’s sending address.
+      </p>
       <div style={{ marginTop: 16 }}>
         <button className="btn" disabled={busy}>
           {busy ? "Locking your price…" : "Continue to payment"}

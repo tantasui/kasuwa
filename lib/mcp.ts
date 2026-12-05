@@ -320,6 +320,10 @@ export function buildMcpServer() {
         buyerName: z.string().min(1).max(80).describe("Who the order is for"),
         buyerContact: z.string().min(3).max(120).describe("Phone/WhatsApp/email for delivery"),
         deliveryAddress: z.string().max(300).optional().describe("Physical products only"),
+        refundAddress: z
+          .string()
+          .optional()
+          .describe("Optional Celo wallet for refunds. Recommended if the buyer pays from an exchange, which can't receive refunds at its sending address"),
         note: z.string().max(300).optional(),
       },
     },
@@ -330,10 +334,14 @@ export function buildMcpServer() {
           quantity: a.quantity,
           buyer: { name: a.buyerName, contact: a.buyerContact, address: a.deliveryAddress, note: a.note },
           channel: "mcp",
+          refundAddress: a.refundAddress,
         });
         const d = describeOrder(order);
         return ok(
           `Order ${order.id} from ${store.name}: ${d.item}. Pay ${d.buyerPays} here: ${d.payPage}\n` +
+            (order.deposit
+              ? `Or pay from any wallet or exchange: send exactly ${d.buyerPays.replace(" on Celo", "")} on the Celo network to ${order.deposit.address} (this order's own address).\n`
+              : "") +
             `${store.ownerName} will receive ${d.sellerReceives}.`,
           d,
         );
@@ -355,6 +363,9 @@ export function buildMcpServer() {
         return ok(`Order ${o.id} is ${o.status}.${view.delivery ? " Digital item ready: see delivery." : ""}`, {
           ...describeOrder(o),
           ...(view.delivery ? { delivery: view.delivery } : {}),
+          paidWith: o.payment?.method,
+          ...(view.missingUsdt ? { stillOwedUsdt: formatUnits(BigInt(view.missingUsdt), 6) } : {}),
+          ...(o.refunds?.length ? { refunds: o.refunds.map((r) => ({ ...r, amount: formatUnits(BigInt(r.amount), 6) })) } : {}),
           payment: o.payment?.txHash ? explorerTx(o.payment.txHash) : null,
           conversion: o.conversion?.swapTx ? explorerTx(o.conversion.swapTx) : null,
           payout: o.payout ? explorerTx(o.payout.txHash) : null,

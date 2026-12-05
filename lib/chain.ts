@@ -1,6 +1,7 @@
 /**
  * Celo clients for the store agent wallet.
- * EVERY transaction the agent sends goes through `sendTagged`, which appends the
+ * EVERY transaction Kasuwa sends (agent wallet or a deposit address) goes through
+ * `sendTaggedFrom`, which appends the
  * ERC-8021 attribution suffix after the calldata. The suffix is invisible to the
  * called contract, but it is how the hackathon credits onchain activity.
  */
@@ -14,6 +15,7 @@ import {
   type Abi,
   type Address,
   type Hex,
+  type LocalAccount,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { celo } from "viem/chains";
@@ -43,27 +45,73 @@ export function hasAttribution(data: Hex): boolean {
   }
 }
 
+/** Calldata with our ERC-8021 suffix (kept as is if it already ends in one, e.g. Textile's). */
+export function tagData(data: Hex): Hex {
+  return hasAttribution(data) ? data : concat([data, attributionSuffix()]);
+}
+
 /**
- * One transaction at a time from the agent wallet, so concurrent orders
- * never fight over nonces.
+ * One transaction at a time per sending address, so concurrent orders never
+ * fight over nonces.
  */
-let queue: Promise<unknown> = Promise.resolve();
-function serial<T>(fn: () => Promise<T>): Promise<T> {
-  const run = queue.then(fn, fn);
-  queue = run.catch(() => undefined);
+const queues = new Map<string, Promise<unknown>>();
+function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = queues.get(key) ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  queues.set(
+    key,
+    run.catch(() => undefined),
+  );
   return run;
 }
 
-/** Send a tagged transaction and wait for it to be mined. Throws if it reverts. */
-export async function sendTagged(tx: { to: Address; data: Hex; value?: bigint }): Promise<Hex> {
-  return serial(async () => {
-    const wallet = agentWallet();
-    const data = hasAttribution(tx.data) ? tx.data : concat([tx.data, attributionSuffix()]);
-    const hash = await wallet.sendTransaction({ to: tx.to, data, value: tx.value ?? 0n });
+export interface FeeOptions {
+  /** Celo fee abstraction: pay gas in this currency (an ADAPTER address for USD₮/USDC). */
+  feeCurrency?: Address;
+  gas?: bigint;
+  maxFeePerGas?: bigint;
+  maxPriorityFeePerGas?: bigint;
+}
+
+/**
+ * Send a tagged transaction from any local account and wait for it to be mined.
+ * Every transaction Kasuwa sends goes through here. Throws if it reverts.
+ */
+export async function sendTaggedFrom(
+  account: LocalAccount,
+  tx: { to: Address; data: Hex; value?: bigint },
+  fee: FeeOptions = {},
+): Promise<Hex> {
+  return serial(account.address, async () => {
+    const wallet = createWalletClient({ account, chain: celo, transport: http(config.rpcUrl) });
+    const hash = await wallet.sendTransaction({
+      to: tx.to,
+      data: tagData(tx.data),
+      value: tx.value ?? 0n,
+      ...(fee.feeCurrency ? { feeCurrency: fee.feeCurrency } : {}),
+      ...(fee.gas ? { gas: fee.gas } : {}),
+      ...(fee.maxFeePerGas ? { maxFeePerGas: fee.maxFeePerGas } : {}),
+      ...(fee.maxPriorityFeePerGas ? { maxPriorityFeePerGas: fee.maxPriorityFeePerGas } : {}),
+    } as Parameters<typeof wallet.sendTransaction>[0]);
     const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
     if (receipt.status !== "success") throw new Error(`Transaction reverted: ${hash}`);
     return hash;
   });
+}
+
+/** Send a tagged transaction from the agent wallet. */
+export async function sendTagged(tx: { to: Address; data: Hex; value?: bigint }): Promise<Hex> {
+  return sendTaggedFrom(agentAccount(), tx);
+}
+
+/** A tagged ERC-20 transfer, ready to send (exported so tests can check the tag). */
+export function transferTx(token: Address, to: Address, amount: bigint): { to: Address; data: Hex } {
+  return { to: token, data: tagData(encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, amount] })) };
+}
+
+/** A tagged plain CELO transfer: the calldata is just our suffix. */
+export function celoTransferTx(to: Address, value: bigint): { to: Address; data: Hex; value: bigint } {
+  return { to, data: tagData("0x"), value };
 }
 
 export async function writeTagged(args: { address: Address; abi: Abi; functionName: string; args: unknown[] }) {
@@ -80,7 +128,7 @@ export async function erc20Allowance(token: Address, owner: Address, spender: Ad
 }
 
 export async function transferTagged(token: Address, to: Address, amount: bigint) {
-  return writeTagged({ address: token, abi: erc20Abi, functionName: "transfer", args: [to, amount] });
+  return sendTagged(transferTx(token, to, amount));
 }
 
 export const explorerTx = (hash: string) => `https://celoscan.io/tx/${hash}`;

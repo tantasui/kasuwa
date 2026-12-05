@@ -1,33 +1,44 @@
 /**
  * After a buyer pays, the agent finishes the job:
+ *   0. Deposit payments: sweep the deposit address into the agent wallet (tagged).
  *   1. Firm Textile FX quote: exactly the order's naira amount of cNGN, paid in USD₮.
  *   2. Approve (if needed) + swap on Textile — tagged.
  *   3. Transfer the cNGN to the seller's payout wallet — tagged.
  * Every step is written to the order so the receipt page (and the seller via MCP)
- * can see it. Safe to call again on an order that stopped halfway.
+ * can see it. Safe to call again on an order that stopped halfway, and safe to
+ * call concurrently: a KV lock lets only one run per order at a time, and each
+ * step is skipped once its transaction hash is saved.
  */
 import { formatUnits, parseUnits } from "viem";
 import { TOKENS } from "./config";
+import { withLock } from "./db";
+import { sweepDeposit } from "./deposit";
+import { shortBeyond } from "./money";
 import { agentAccount, erc20Balance, transferTagged } from "./chain";
 import { getOrder, getStore, saveOrder, type Order } from "./store";
 import { executeQuote, receivedInTx, requestFirmQuote } from "./textile";
 
-const running = new Set<string>();
+/** A late deposit no longer covers the conversion by more than this: refund instead. */
+export const LATE_SHORT_REFUND_BPS = 500;
+
+export class LatePaymentShortError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LatePaymentShortError";
+  }
+}
+
+const DONE: Order["status"][] = ["completed", "awaiting_payment", "expired", "underpaid", "refund_pending", "refunded"];
 
 export async function settleOrder(orderId: string): Promise<Order> {
-  if (running.has(orderId)) return (await getOrder(orderId))!;
-  running.add(orderId);
-  try {
-    return await run(orderId);
-  } finally {
-    running.delete(orderId);
-  }
+  const result = await withLock(`settle:${orderId}`, 300, () => run(orderId));
+  return result ?? (await getOrder(orderId))!;
 }
 
 async function run(orderId: string): Promise<Order> {
   const order = await getOrder(orderId);
   if (!order) throw new Error(`Order ${orderId} not found`);
-  if (order.status === "completed" || order.status === "awaiting_payment" || order.status === "expired") return order;
+  if (DONE.includes(order.status)) return order;
 
   const store = await getStore(order.storeSlug);
   if (!store) throw new Error(`Store ${order.storeSlug} not found`);
@@ -35,6 +46,13 @@ async function run(orderId: string): Promise<Order> {
   const cngnNeeded = parseUnits(String(order.totalNgn), TOKENS.CNGN.decimals);
 
   try {
+    // ── Step 0: deposit payments are swept into the agent wallet first ──
+    if (order.payment?.method === "deposit" && !order.deposit?.sweepTx) {
+      order.status = "converting";
+      await saveOrder(order);
+      await sweepDeposit(order);
+    }
+
     // ── Step 1+2: convert USD₮ → cNGN on Textile FX (skip if already done) ──
     if (!order.conversion?.swapTx) {
       order.status = "converting";
@@ -47,6 +65,23 @@ async function run(orderId: string): Promise<Order> {
         throw new Error(`Textile returned no quote (${firm.reason ?? "unknown"}). Retry shortly.`);
       }
       const takerPays = BigInt(firm.quote.takerPays);
+      // A deposit that arrived after the price lock was priced at the old rate.
+      const paidAt = order.payment?.paidAt ? Date.parse(order.payment.paidAt) : 0;
+      if (order.payment?.method === "deposit" && paidAt > Date.parse(order.expiresAt) && order.payment.amount) {
+        const received = BigInt(order.payment.amount);
+        if (shortBeyond(received, takerPays, LATE_SHORT_REFUND_BPS)) {
+          throw new LatePaymentShortError(
+            `Paid after the price lock: ${formatUnits(received, 6)} USD₮ no longer covers ₦${order.totalNgn.toLocaleString()} ` +
+              `(now ${formatUnits(takerPays, 6)} USD₮). The payment will be refunded.`,
+          );
+        }
+        if (received < takerPays) {
+          await saveOrder(
+            order,
+            `Late payment is ${formatUnits(takerPays - received, 6)} USD₮ short at today's rate; the agent covers it so the seller still gets the full price`,
+          );
+        }
+      }
       const usdtBal = await erc20Balance(TOKENS.USDT.address, agent);
       if (usdtBal < takerPays) {
         throw new Error(
@@ -91,6 +126,8 @@ async function run(orderId: string): Promise<Order> {
   } catch (e) {
     order.status = "needs_attention";
     order.error = (e as Error).message;
+    order.settleAttempts = (order.settleAttempts ?? 0) + 1;
+    if (e instanceof LatePaymentShortError) order.error = `late_payment_short: ${order.error}`;
     await saveOrder(order, `Stopped: ${order.error}`);
     return order;
   }

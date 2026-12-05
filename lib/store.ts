@@ -1,6 +1,7 @@
 /** Stores, products and orders. Plain JSON records in the KV store. */
 import { createHash, randomBytes } from "node:crypto";
 import { kv } from "./db";
+import { CHAIN_ID, TOKENS } from "./config";
 
 export interface Store {
   slug: string;
@@ -60,7 +61,37 @@ export type OrderStatus =
   | "paying_seller"
   | "completed"
   | "needs_attention"
-  | "expired";
+  | "expired"
+  /** Something arrived at the deposit address, but less than the price minus tolerance. */
+  | "underpaid"
+  /** A refund is owed but there is no safe address to send it to yet. */
+  | "refund_pending"
+  | "refunded";
+
+export interface OrderDeposit {
+  /** Per-order deposit address (HD index `index` of DEPOSIT_MNEMONIC). */
+  address: `0x${string}`;
+  index: number;
+  /** Block when the order was created: Transfer logs are scanned from here. */
+  fromBlock?: string;
+  /** Total USD₮ (atomic) seen arriving, including what was already swept. */
+  received?: string;
+  senders?: string[];
+  txHashes?: string[];
+  sweepTx?: string;
+  /** USD₮ (atomic) moved to the agent wallet by the sweep. */
+  swept?: string;
+  topUpTx?: string;
+}
+
+export interface OrderRefund {
+  reason: string;
+  /** USD₮ atomic. */
+  amount: string;
+  to?: string;
+  txHash?: string;
+  at: string;
+}
 
 export interface Order {
   id: string;
@@ -79,7 +110,25 @@ export interface Order {
   /** Copied from the product at checkout. Missing = physical. */
   kind?: ProductKind;
   status: OrderStatus;
-  payment?: { txHash?: string; payer?: string };
+  payment?: {
+    method?: "x402" | "deposit";
+    txHash?: string;
+    payer?: string;
+    /** USD₮ atomic actually received (deposits can differ from the price). */
+    amount?: string;
+    paidAt?: string;
+  };
+  deposit?: OrderDeposit;
+  /** Where to refund if needed (exchange deposits cannot be refunded to their sender). */
+  refundAddress?: string;
+  refunds?: OrderRefund[];
+  /** A second payment for an already-paid order (e.g. x402 and a deposit at once): refunded in full. */
+  duplicatePayments?: { method: "x402" | "deposit"; txHash?: string; payer?: string; amount: string; refundTx?: string }[];
+  /** Failed settlement attempts and when the next retry may run. */
+  settleAttempts?: number;
+  nextRetryAt?: string;
+  /** Test orders are left out of the public /proof page. */
+  test?: boolean;
   conversion?: { rfqId?: string; approvalTx?: string; swapTx?: string; usdtIn?: string; cngnOut?: string };
   payout?: { txHash: string; cngnAmount: string };
   error?: string;
@@ -204,10 +253,13 @@ export async function listProducts(store: Store, includeInactive = false): Promi
 
 // ─── Orders ──────────────────────────────────────────────────────────────
 
-export async function createOrder(input: Omit<Order, "id" | "status" | "events" | "createdAt" | "updatedAt" | "expiresAt">) {
+export async function createOrder(
+  input: Omit<Order, "id" | "status" | "events" | "createdAt" | "updatedAt" | "expiresAt">,
+  orderId = id("ord"),
+) {
   const order: Order = {
     ...input,
-    id: id("ord"),
+    id: orderId,
     status: "awaiting_payment",
     events: [{ at: now(), msg: "Order created, waiting for payment" }],
     createdAt: now(),
@@ -217,6 +269,7 @@ export async function createOrder(input: Omit<Order, "id" | "status" | "events" 
   };
   await kv.set(`order:${order.id}`, order);
   await kv.addToList(`orders:${order.storeSlug}`, order.id);
+  await kv.addToList("orders:all", order.id);
   return order;
 }
 
@@ -239,8 +292,10 @@ export async function listOrders(storeSlug: string): Promise<Order[]> {
 }
 
 /** Public view of an order: hides the buyer's contact details. */
+export const newOrderId = () => id("ord");
+
 export function publicOrder(o: Order) {
-  const { buyer, agent, ...rest } = o;
+  const { buyer, agent, refundAddress, ...rest } = o;
   return { ...rest, kind: o.kind ?? "physical", buyer: { name: buyer.name.split(" ")[0] } };
 }
 
@@ -252,7 +307,19 @@ export const isPaid = (o: Order) => !!o.payment?.txHash;
  * once the order is paid, read from the product so a seller can fix a broken link later.
  */
 export async function buyerOrderView(o: Order) {
-  const view: ReturnType<typeof publicOrder> & { delivery?: DigitalDelivery } = publicOrder(o);
+  const view: ReturnType<typeof publicOrder> & {
+    delivery?: DigitalDelivery;
+    depositUri?: string;
+    hasRefundAddress?: boolean;
+    missingUsdt?: string;
+  } = publicOrder(o);
+  view.hasRefundAddress = !!o.refundAddress;
+  if (o.deposit) {
+    view.depositUri = `ethereum:${TOKENS.USDT.address}@${CHAIN_ID}/transfer?address=${o.deposit.address}&uint256=${o.usdtAmount}`;
+    if (o.status === "underpaid" && o.deposit.received) {
+      view.missingUsdt = (BigInt(o.usdtAmount) - BigInt(o.deposit.received)).toString();
+    }
+  }
   if (o.kind === "digital" && isPaid(o)) {
     const p = await getProduct(o.productId);
     if (p?.delivery) view.delivery = p.delivery;

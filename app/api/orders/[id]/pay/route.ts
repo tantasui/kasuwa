@@ -18,6 +18,12 @@ async function pay(req: Request, { params }: { params: Promise<{ id: string }> }
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) return Response.json({ error: "Order not found" }, { status: 404 });
+  if (order.status === "underpaid") {
+    return Response.json(
+      { error: "Part of this order was paid to its deposit address. Send the rest there.", order: await buyerOrderView(order) },
+      { status: 409 },
+    );
+  }
   if (order.status !== "awaiting_payment") {
     return Response.json({ message: "Order already paid", order: await buyerOrderView(order) }, { status: 200 });
   }
@@ -40,11 +46,24 @@ async function pay(req: Request, { params }: { params: Promise<{ id: string }> }
   const fresh = (await getOrder(id))!;
   if (fresh.status === "awaiting_payment") {
     fresh.status = "paid";
-    fresh.payment = { txHash: outcome.txHash, payer: outcome.payer };
+    fresh.payment = {
+      method: "x402",
+      txHash: outcome.txHash,
+      payer: outcome.payer,
+      amount: order.usdtAmount,
+      paidAt: new Date().toISOString(),
+    };
     await saveOrder(fresh, `Buyer paid ${Number(order.usdtAmount) / 1e6} USD₮ via x402 (tx ${outcome.txHash})`);
     await consumeStock(fresh);
     // Convert + pay the seller after responding, so the buyer isn't kept waiting.
     after(() => settleOrder(fresh.id).then(() => undefined));
+  } else {
+    // Paid twice (e.g. the deposit landed while this x402 payment settled): refund this one.
+    fresh.duplicatePayments = [
+      ...(fresh.duplicatePayments ?? []),
+      { method: "x402", txHash: outcome.txHash, payer: outcome.payer, amount: order.usdtAmount },
+    ];
+    await saveOrder(fresh, `A second payment arrived via x402 (tx ${outcome.txHash}); it will be refunded`);
   }
 
   const view = await buyerOrderView(fresh);

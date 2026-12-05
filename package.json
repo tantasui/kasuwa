@@ -11,7 +11,8 @@
     "agent-buyer": "tsx scripts/agent-buyer.ts",
     "agent-refused": "tsx scripts/agent-refused.ts",
     "textile-check": "tsx scripts/textile-check.ts",
-    "wallet": "tsx scripts/wallet.ts"
+    "wallet": "tsx scripts/wallet.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@celo/attribution-tags": "^0.7.0",
@@ -23,6 +24,7 @@
     "@x402/fetch": "^2.33.0",
     "ioredis": "^6.1.1",
     "next": "^15.5.29",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "viem": "^2.58.10",
@@ -30,10 +32,12 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   },
   "private": true,
   "engines": {

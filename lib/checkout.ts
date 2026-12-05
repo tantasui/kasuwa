@@ -2,7 +2,9 @@
 import { formatUnits } from "viem";
 import { config } from "./config";
 import { assertMinimum, formatNgn, priceNgnInUsdt } from "./pricing";
-import { createOrder, getProduct, getStore, productKind, saveProduct, type Order } from "./store";
+import { allocateDeposit, depositsEnabled, depositUri } from "./deposit";
+import { createOrder, getProduct, getStore, newOrderId, productKind, saveProduct, type Order } from "./store";
+import { isAddress } from "./config";
 
 export interface CheckoutInput {
   productId: string;
@@ -10,6 +12,8 @@ export interface CheckoutInput {
   buyer: Order["buyer"];
   channel: Order["channel"];
   agent?: Order["agent"];
+  /** Optional: where to refund if something goes wrong (exchange senders can't be refunded directly). */
+  refundAddress?: string;
 }
 
 export async function startCheckout(input: CheckoutInput) {
@@ -26,6 +30,10 @@ export async function startCheckout(input: CheckoutInput) {
   const price = await priceNgnInUsdt(totalNgn);
   assertMinimum(price);
 
+  const refundAddress = input.refundAddress?.trim() || undefined;
+  if (refundAddress && !isAddress(refundAddress)) throw new Error("Refund address must be a 0x… Celo address.");
+  const orderId = newOrderId();
+  const deposit = depositsEnabled() ? await allocateDeposit(orderId) : undefined;
   const order = await createOrder({
     storeSlug: store.slug,
     productId: product.id,
@@ -37,7 +45,9 @@ export async function startCheckout(input: CheckoutInput) {
     buyer: input.buyer,
     agent: input.agent,
     kind,
-  });
+    deposit,
+    refundAddress,
+  }, orderId);
   return { order, store, product, price, links: orderLinks(order) };
 }
 
@@ -64,6 +74,18 @@ export function describeOrder(order: Order) {
     buyerPays: `${formatUnits(BigInt(order.usdtAmount), 6)} USD₮ on Celo`,
     priceLockedUntil: order.expiresAt,
     ...orderLinks(order),
+    ...(order.deposit
+      ? {
+          payByAddress: {
+            sendExactly: `${formatUnits(BigInt(order.usdtAmount), 6)} USD₮`,
+            network: "Celo (chain 42220). Send USD₮ on the Celo network only.",
+            depositAddress: order.deposit.address,
+            token: "USD₮ 0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e",
+            paymentUri: depositUri(order),
+            acceptedUntil: "24h after the price lock (late payments are checked against the current rate)",
+          },
+        }
+      : {}),
   };
 }
 

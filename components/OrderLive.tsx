@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createWalletClient, custom, getAddress, formatUnits } from "viem";
 import { celo } from "viem/chains";
+import PayByAddress from "./PayByAddress";
 
 const USDT = getAddress("0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e");
 
@@ -14,7 +15,7 @@ type OrderView = {
   totalNgn: number;
   usdtAmount: string;
   expiresAt: string;
-  payment?: { txHash?: string };
+  payment?: { txHash?: string; method?: "x402" | "deposit" };
   conversion?: { swapTx?: string; usdtIn?: string; cngnOut?: string };
   payout?: { txHash: string; cngnAmount: string };
   error?: string;
@@ -22,7 +23,17 @@ type OrderView = {
   links: { payPage: string; x402: string };
   kind?: "physical" | "digital";
   delivery?: { url?: string; text?: string };
+  deposit?: { address: string; received?: string };
+  depositUri?: string;
+  missingUsdt?: string;
+  hasRefundAddress?: boolean;
+  refunds?: { reason: string; amount: string; to?: string; txHash?: string }[];
 };
+
+/** Deposits are still accepted this long after the price lock (matches LATE_DEPOSIT_HOURS). */
+const LATE_MS = 24 * 3_600_000;
+const WATCHED = ["awaiting_payment", "underpaid", "expired"];
+const FINAL = ["completed", "refunded"];
 
 function DigitalDelivery({ delivery }: { delivery: { url?: string; text?: string } }) {
   return (
@@ -85,16 +96,22 @@ export default function OrderLive({
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const depositOpen = !!order.deposit && Date.now() <= Date.parse(order.expiresAt) + LATE_MS;
+  const watchingDeposit = depositOpen && WATCHED.includes(order.status);
+
   const refresh = useCallback(async () => {
-    const res = await fetch(`/api/orders/${order.id}`, { cache: "no-store" });
+    // While waiting for a deposit, ask the server to look at the deposit address.
+    const url = watchingDeposit ? `/api/orders/${order.id}/check` : `/api/orders/${order.id}`;
+    const res = await fetch(url, { cache: "no-store" });
     if (res.ok) setOrder(await res.json());
-  }, [order.id]);
+  }, [order.id, watchingDeposit]);
 
   useEffect(() => {
-    if (["completed", "expired"].includes(order.status)) return;
-    const t = setInterval(refresh, 3000);
+    if (FINAL.includes(order.status)) return;
+    if (order.status === "expired" && !depositOpen) return;
+    const t = setInterval(refresh, watchingDeposit ? 5000 : 3000);
     return () => clearInterval(t);
-  }, [order.status, refresh]);
+  }, [order.status, refresh, watchingDeposit, depositOpen]);
 
   async function pay() {
     setError(null);
@@ -142,7 +159,7 @@ export default function OrderLive({
   return (
     <div className="row" style={{ marginTop: 12 }}>
       <div>
-        <span className={`pill ${s === "needs_attention" ? "warn" : s === "expired" ? "bad" : ""}`}>{s.replace(/_/g, " ")}</span>
+        <span className={`pill ${["needs_attention", "underpaid", "refund_pending"].includes(s) ? "warn" : ["expired", "refunded"].includes(s) ? "bad" : ""}`}>{s.replace(/_/g, " ")}</span>
         <h1 style={{ fontSize: 30 }}>
           {order.quantity} × {order.productName}
         </h1>
@@ -154,7 +171,7 @@ export default function OrderLive({
           <li>
             <span className={`dot ${step(["paid", "converting", "paying_seller", "completed", "needs_attention"], ["awaiting_payment"])}`}>1</span>
             <div>
-              Buyer pays {usdt} USD₮ (x402, gasless)
+              Buyer pays {usdt} USD₮ {order.payment?.method === "deposit" ? "(sent to the order’s address)" : "(x402, gasless)"}
               {order.payment?.txHash && (
                 <div className="small">
                   <a href={tx(order.payment.txHash)} target="_blank">view payment</a>
@@ -205,6 +222,43 @@ export default function OrderLive({
             <p className="small muted" style={{ marginTop: 14 }}>
               Paying from an AI agent? POST to <code>{order.links.x402}</code> with any x402 v2 client.
             </p>
+            {order.deposit && (
+              <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px dashed var(--line)" }}>
+                <PayByAddress address={order.deposit.address} amount={usdt} uri={order.depositUri} />
+              </div>
+            )}
+          </>
+        ) : s === "underpaid" && order.deposit ? (
+          <PayByAddress
+            address={order.deposit.address}
+            amount={usdt}
+            uri={order.depositUri}
+            missing={order.missingUsdt ? formatUnits(BigInt(order.missingUsdt), 6) : undefined}
+          />
+        ) : s === "expired" && depositOpen && order.deposit ? (
+          <>
+            <p className="small">
+              The price lock ran out, so wallet payment is closed. You can still send USD₮ to this order’s address until{" "}
+              {new Date(Date.parse(order.expiresAt) + LATE_MS).toLocaleString()}; we check it against the current rate.
+            </p>
+            <PayByAddress address={order.deposit.address} amount={usdt} uri={order.depositUri} />
+          </>
+        ) : s === "refund_pending" ? (
+          <>
+            <strong>Refund needed</strong>
+            <p className="small">
+              We could not complete this order and owe you a refund, but we have no safe address to send it to. Reply to the
+              seller with a Celo wallet address, or ask Claude to set a refund address for order <code>{order.id}</code>.
+            </p>
+          </>
+        ) : s === "refunded" ? (
+          <>
+            <strong>Refunded</strong>
+            {(order.refunds ?? []).map((r, i) => (
+              <p className="small" key={i}>
+                {formatUnits(BigInt(r.amount), 6)} USD₮ returned{r.txHash && <> · <a href={tx(r.txHash)} target="_blank">view refund</a></>}
+              </p>
+            ))}
           </>
         ) : s === "completed" ? (
           <>

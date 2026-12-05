@@ -11,6 +11,7 @@ const Body = z.object({
   contact: z.string().min(3).max(120),
   address: z.string().max(300).optional(),
   note: z.string().max(300).optional(),
+  refundAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/, "Refund address must be a 0x… Celo address").optional(),
 });
 
 export async function POST(req: Request) {
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
       quantity: b.quantity,
       buyer: { name: b.name, contact: b.contact, address: b.address, note: b.note },
       channel: "web",
+      refundAddress: b.refundAddress,
     });
     return Response.json(describeOrder(order), { status: 201 });
   } catch (e) {

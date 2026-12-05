@@ -1,0 +1,45 @@
+/**
+ * Offline stand-ins for viem's clients. Every transaction that would be broadcast
+ * is recorded in `sent`, so tests can inspect calldata, fee currency and sender.
+ */
+import { vi } from "vitest";
+
+export const sent: { from: string; to: string; data: string; value?: bigint; feeCurrency?: string; gas?: bigint }[] = [];
+export const chainState = {
+  blockNumber: 1_000n,
+  balances: new Map<string, bigint>(), // lowercase address → USD₮ atomic
+  gasPrice18: 9_000_000_000n,
+  failFeeCurrency: false,
+};
+
+let n = 0;
+export function resetChain() {
+  sent.length = 0;
+  chainState.balances.clear();
+  chainState.failFeeCurrency = false;
+}
+
+vi.mock("viem", async (orig) => {
+  const real = await orig<typeof import("viem")>();
+  const publicClient = {
+    getBlockNumber: async () => chainState.blockNumber,
+    getGasPrice: async () => 200_000_000_000n,
+    request: async ({ method }: { method: string }) => (method === "eth_gasPrice" ? `0x${chainState.gasPrice18.toString(16)}` : "0x0"),
+    readContract: async ({ functionName, args }: { functionName: string; args: [string] }) =>
+      functionName === "balanceOf" ? (chainState.balances.get(args[0].toLowerCase()) ?? 0n) : 0n,
+    waitForTransactionReceipt: async ({ hash }: { hash: string }) => ({ status: "success", transactionHash: hash, logs: [] }),
+    getTransactionReceipt: async () => ({ logs: [] }),
+    getLogs: async () => [],
+  };
+  return {
+    ...real,
+    createPublicClient: () => publicClient,
+    createWalletClient: ({ account }: { account: { address: string } }) => ({
+      sendTransaction: async (tx: { to: string; data: string; value?: bigint; feeCurrency?: string; gas?: bigint }) => {
+        if (tx.feeCurrency && chainState.failFeeCurrency) throw new Error("fee currency rejected");
+        sent.push({ from: account.address, ...tx });
+        return `0x${(++n).toString(16).padStart(64, "0")}`;
+      },
+    }),
+  };
+});
