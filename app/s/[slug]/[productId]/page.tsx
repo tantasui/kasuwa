@@ -1,9 +1,29 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatNgn, priceNgnInUsdt } from "@/lib/pricing";
 import { getProduct, getStore, productKind } from "@/lib/store";
 import CheckoutForm from "@/components/CheckoutForm";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; productId: string }> }): Promise<Metadata> {
+  const { slug, productId } = await params;
+  const [store, product] = await Promise.all([getStore(slug), getProduct(productId)]);
+  if (!store || !product || product.storeSlug !== store.slug || !product.active) return { title: "Not found · Kasuwa" };
+  const title = `${product.name} · ${formatNgn(product.priceNgn)} · ${store.name}`;
+  const description =
+    (product.description ? `${product.description.slice(0, 150)} · ` : "") +
+    (productKind(product) === "digital" ? "Digital, delivered right after you pay." : "Delivered by the seller.") +
+    " Pay in USD₮ on Celo from any wallet or exchange.";
+  const url = `/s/${store.slug}/${product.id}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website", siteName: "Kasuwa" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string; productId: string }> }) {
   const { slug, productId } = await params;

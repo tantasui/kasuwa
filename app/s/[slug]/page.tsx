@@ -1,8 +1,25 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatNgn } from "@/lib/pricing";
 import { getStore, listProducts, productKind } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const store = await getStore(slug);
+  if (!store) return { title: "Store not found · Kasuwa" };
+  const title = `${store.name} · Kasuwa`;
+  const description = store.tagline || `A Kasuwa store by ${store.ownerName}. Pay in USD₮ on Celo; the seller is paid in naira.`;
+  const url = `/s/${store.slug}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website", siteName: "Kasuwa" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
