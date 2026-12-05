@@ -11,6 +11,7 @@ import { config, isAddress, TOKENS } from "./config";
 import { agentAccount, erc20Balance, explorerTx } from "./chain";
 import { describeOrder, startCheckout } from "./checkout";
 import { formatNgn, priceNgnInUsdt } from "./pricing";
+import { dashboardLink } from "./dashboard";
 import { setRefundAddress } from "./refund";
 import { settleOrder } from "./settlement";
 import {
@@ -94,11 +95,13 @@ export function buildMcpServer() {
           tagline: a.tagline,
           contact: a.contact,
         });
+        const dashboard = dashboardLink(config.publicUrl, store.slug, adminToken);
         return ok(
           `Store "${store.name}" is live at ${storeUrl(store.slug)}\n` +
             `Admin token (keep it secret, needed to add products and see orders): ${adminToken}\n` +
+            `Seller dashboard (private, bookmark it; the token after # never leaves the browser): ${dashboard}\n` +
             `Every sale pays ${store.payoutAddress} in cNGN.`,
-          { storeSlug: store.slug, storeUrl: storeUrl(store.slug), adminToken },
+          { storeSlug: store.slug, storeUrl: storeUrl(store.slug), dashboardUrl: dashboard, adminToken },
         );
       }),
   );
