@@ -92,8 +92,15 @@ class RedisKv implements Kv {
   private client: import("ioredis").Redis | null = null;
   private async redis() {
     if (!this.client) {
-      const { Redis } = await import("ioredis");
+      // The Next server bundle can hand back the CommonJS module wrapped in `default`.
+      const mod = (await import("ioredis")) as unknown as {
+        Redis?: typeof import("ioredis").Redis;
+        default?: typeof import("ioredis").Redis & { Redis?: typeof import("ioredis").Redis };
+      };
+      const Redis = mod.Redis ?? mod.default?.Redis ?? mod.default;
+      if (typeof Redis !== "function") throw new Error("ioredis did not load");
       this.client = new Redis(process.env.REDIS_URL!, { maxRetriesPerRequest: 3 });
+      this.client.on("error", (e) => console.error(`[kv] Redis: ${e.message}`));
     }
     return this.client;
   }
