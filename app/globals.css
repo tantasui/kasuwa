@@ -88,7 +88,7 @@ a.btn { display: inline-block; text-align: center; text-decoration: none; width:
 
 /* The product rising out of the hero */
 .showcase { max-width: 1040px; margin: -170px auto 0; padding: 0 20px; position: relative; z-index: 2; }
-.showcase-frame { background: var(--white); border-radius: 28px; padding: 14px; box-shadow: 0 30px 80px rgba(2, 70, 46, 0.25), 0 0 0 1px rgba(2, 70, 46, 0.08); }
+.showcase-frame { background: var(--white); border-radius: 28px; padding: 14px; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06); }
 .showcase-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 14px; }
 .panel { border-radius: 18px; padding: 20px; }
 .panel.chat { background: #f5f3ea; }
@@ -120,7 +120,7 @@ a.btn { display: inline-block; text-align: center; text-decoration: none; width:
   border-radius: 58% 42% 52% 48% / 46% 56% 44% 54%; }
 .story-row:nth-child(2) .story-art::before { border-radius: 44% 56% 40% 60% / 58% 42% 58% 42%; }
 .story-row:nth-child(3) .story-art::before { border-radius: 52% 48% 63% 37% / 40% 55% 45% 60%; }
-.art-card { position: relative; background: var(--white); border-radius: 18px; padding: 18px; width: min(88%, 330px); box-shadow: 0 18px 40px rgba(2, 70, 46, 0.18); font-size: 15px; }
+.art-card { position: relative; background: var(--white); border-radius: 18px; padding: 18px; width: min(88%, 330px); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16); font-size: 15px; }
 .art-card .row2 { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .art-card .row2:first-of-type { border-top: 0; }
 .art-card .big { font-family: var(--font-display), sans-serif; font-weight: 800; font-size: 30px; color: var(--green); }
