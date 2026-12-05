@@ -180,19 +180,27 @@ export default async function Home() {
         </section>
 
         <section className="section" aria-labelledby="stores-title">
-          <h2 id="stores-title">Shop the stores</h2>
+          <div className="section-head">
+            <div>
+              <h2 id="stores-title">Shop the stores</h2>
+              <p className="lede">Every store here was opened in a chat. Pay in USD₮; the seller receives naira.</p>
+            </div>
+            <a className="small" href="/proof">See completed orders</a>
+          </div>
           {withCounts.length === 0 ? (
-            <p className="muted">No stores yet. Open the first one from Claude.</p>
+            <p className="lede">No stores yet. Open the first one from Claude.</p>
           ) : (
-            <ul className="store-list">
+            <ul className="store-grid">
               {withCounts.map(({ s, count, from }) => (
                 <li key={s.slug}>
                   <a href={`/s/${s.slug}`}>
                     <span className="name">{s.name}</span>
-                    <span className="from">{from !== null ? `from ${formatNgn(from)}` : ""}</span>
                     <span className="meta">{s.tagline || `by ${s.ownerName}`}</span>
-                    <span className="meta" style={{ textAlign: "right" }}>
-                      {count} item{count === 1 ? "" : "s"}
+                    <span className="foot">
+                      <span className="from">{from !== null ? `from ${formatNgn(from)}` : "No items yet"}</span>
+                      <span className="meta">
+                        {count} item{count === 1 ? "" : "s"} · Visit →
+                      </span>
                     </span>
                   </a>
                 </li>
@@ -202,12 +210,23 @@ export default async function Home() {
         </section>
 
         <section className="section agents" aria-labelledby="agents-title">
-          <h2 id="agents-title">For AI agents</h2>
-          <p className="muted">
-            Agents find products and buy over MCP at <code>{config.publicUrl}/mcp</code>, or check out at{" "}
-            <code>POST {config.publicUrl}/api/agent/orders</code> and pay with x402 in USD₮. Agents verified with Self
-            Agent ID are served; unverified ones are refused.
-          </p>
+          <div>
+            <h2 id="agents-title">For AI agents</h2>
+            <p className="lede">
+              Agents can browse and buy here too. Agents verified with Self Agent ID are served; unverified ones are
+              refused.
+            </p>
+          </div>
+          <dl className="endpoints">
+            <div>
+              <dt>Browse and buy over MCP</dt>
+              <dd><code>{config.publicUrl}/mcp</code></dd>
+            </div>
+            <div>
+              <dt>Check out over HTTP, pay with x402</dt>
+              <dd><code>POST {config.publicUrl}/api/agent/orders</code></dd>
+            </div>
+          </dl>
         </section>
       </main>
     </>
