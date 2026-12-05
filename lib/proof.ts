@@ -100,7 +100,7 @@ export async function buildProof(limit = 25): Promise<Proof> {
       store: storeNames.get(o.storeSlug)!,
       item: `${o.quantity} × ${o.productName}`,
       naira: o.totalNgn,
-      usdt: o.payment?.amount ? String(Number(o.payment.amount) / 1e6) : undefined,
+      usdt: String(Number(o.payment?.amount ?? o.usdtAmount) / 1e6),
       status: o.status,
       paidWith: o.payment?.method,
       at: o.payment?.paidAt ?? o.updatedAt,
