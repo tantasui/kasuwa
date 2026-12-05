@@ -1,7 +1,7 @@
 {
   "name": "kasuwa",
   "version": "0.1.0",
-  "description": "Kasuwa: storefronts that people and AI agents can buy from. Buyers pay USD\u20ae on Celo, sellers get paid in cNGN via Textile FX.",
+  "description": "Kasuwa: storefronts that people and AI agents can buy from. Buyers pay USD₮ on Celo, sellers get paid in cNGN via Textile FX.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -20,6 +20,7 @@
     "@x402/core": "^2.33.0",
     "@x402/evm": "^2.33.0",
     "@x402/fetch": "^2.33.0",
+    "ioredis": "^6.1.1",
     "next": "^15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,5 +1,6 @@
 /**
  * Tiny key-value store.
+ *  - Redis over TCP when REDIS_URL is set (Brimble Redis or any standard Redis).
  *  - Upstash Redis when UPSTASH_REDIS_REST_URL/TOKEN are set (use this on Vercel).
  *  - Otherwise a JSON file at ./data/db.json (local dev, or a host with a disk).
  */
@@ -86,8 +87,36 @@ class UpstashKv implements Kv {
   }
 }
 
+/** Plain Redis. Values are stored as JSON strings; lists are Redis sets, as with Upstash. */
+class RedisKv implements Kv {
+  private client: import("ioredis").Redis | null = null;
+  private async redis() {
+    if (!this.client) {
+      const { Redis } = await import("ioredis");
+      this.client = new Redis(process.env.REDIS_URL!, { maxRetriesPerRequest: 3 });
+    }
+    return this.client;
+  }
+  async get<T>(key: string) {
+    const raw = await (await this.redis()).get(key);
+    return raw === null ? null : (JSON.parse(raw) as T);
+  }
+  async set(key: string, value: Json) {
+    await (await this.redis()).set(key, JSON.stringify(value));
+  }
+  async addToList(key: string, member: string) {
+    await (await this.redis()).sadd(key, member);
+  }
+  async getList(key: string) {
+    return (await this.redis()).smembers(key);
+  }
+}
+
+function makeKv(): Kv {
+  if (process.env.REDIS_URL) return new RedisKv();
+  if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) return new UpstashKv();
+  return new FileKv();
+}
+
 const g = globalThis as unknown as { __kasuwaKv?: Kv };
-export const kv: Kv =
-  g.__kasuwaKv ??
-  (g.__kasuwaKv =
-    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN ? new UpstashKv() : new FileKv());
+export const kv: Kv = g.__kasuwaKv ?? (g.__kasuwaKv = makeKv());
