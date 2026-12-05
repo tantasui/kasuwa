@@ -27,6 +27,7 @@ import {
   listProducts,
   listStores,
   publicOrder,
+  saveOrder,
   saveProduct,
 } from "./store";
 
@@ -243,6 +244,26 @@ export function buildMcpServer() {
         if (["refunded", "refund_pending"].includes(order.status)) throw new Error("This order was refunded; nothing to retry.");
         const after = await settleOrder(order.id);
         return ok(`Order is now ${after.status}.${after.error ? ` ${after.error}` : ""}`, publicOrder(after));
+      }),
+  );
+
+  server.registerTool(
+    "mark_test_order",
+    {
+      title: "Mark an order as a test",
+      description:
+        "Flag one of this store's orders as a test (or unflag it). Test orders stay in list_orders but are left out of " +
+        "the public /proof page and its totals.",
+      inputSchema: { storeSlug: z.string(), adminToken: z.string(), orderId: z.string(), test: z.boolean().default(true) },
+    },
+    async (a) =>
+      wrap(async () => {
+        const store = await authStore(a.storeSlug, a.adminToken);
+        const order = await getOrder(a.orderId);
+        if (!order || order.storeSlug !== store.slug) throw new Error("No such order in this store.");
+        order.test = a.test;
+        await saveOrder(order, a.test ? "Marked as a test order (hidden from /proof)" : "Test flag removed");
+        return ok(`Order ${order.id} ${a.test ? "is now a test order and hidden from /proof" : "counts on /proof again"}.`);
       }),
   );
 

@@ -47,3 +47,7 @@ input, textarea { width: 100%; padding: 11px 12px; border-radius: 10px; border: 
 code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
 .err { color: var(--danger); font-size: 14px; margin-top: 10px; }
 .footer { color: var(--muted); font-size: 13px; text-align: center; padding: 32px 0; }
+table.proof { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); font-size: 14px; }
+table.proof th, table.proof td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.proof th { font-size: 12px; color: var(--muted); font-weight: 600; }
+table.proof tr:last-child td { border-bottom: 0; }

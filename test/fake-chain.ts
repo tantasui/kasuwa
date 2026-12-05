@@ -15,6 +15,7 @@ export const chainState = {
 };
 
 let n = 0;
+const sentByHash = new Map<string, { data: string }>();
 export function resetChain() {
   sent.length = 0;
   chainState.balances.clear();
@@ -34,6 +35,11 @@ vi.mock("viem", async (orig) => {
     getTransactionReceipt: async () => ({ logs: [] }),
     getLogs: async () => [],
     getCode: async () => undefined,
+    getTransaction: async ({ hash }: { hash: string }) => {
+      const tx = sentByHash.get(hash);
+      if (!tx) throw new Error("not found");
+      return { input: tx.data };
+    },
     getTransactionCount: async ({ address }: { address: string }) => chainState.nonces.get(address.toLowerCase()) ?? 0,
   };
   return {
@@ -43,7 +49,9 @@ vi.mock("viem", async (orig) => {
       sendTransaction: async (tx: { to: string; data: string; value?: bigint; feeCurrency?: string; gas?: bigint }) => {
         if (tx.feeCurrency && chainState.failFeeCurrency) throw new Error("fee currency rejected");
         sent.push({ from: account.address, ...tx });
-        return `0x${(++n).toString(16).padStart(64, "0")}`;
+        const hash = `0x${(++n).toString(16).padStart(64, "0")}`;
+        sentByHash.set(hash, tx);
+        return hash;
       },
     }),
   };

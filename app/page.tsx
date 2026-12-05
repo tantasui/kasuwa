@@ -22,6 +22,10 @@ export default async function Home() {
         anywhere in USD₮. You receive cNGN in your own wallet. AI agents can shop your store too.
       </p>
 
+      <p className="small">
+        <a href="/proof">See the proof →</a> every order, Textile FX conversion and naira payout on Celo mainnet.
+      </p>
+
       <div className="card" style={{ marginTop: 20 }}>
         <strong>Connect Kasuwa to Claude</strong>
         <ol className="small" style={{ margin: "8px 0 0", paddingLeft: 18 }}>

@@ -36,7 +36,7 @@ export function nextRetryAt(order: Pick<Order, "updatedAt" | "settleAttempts">):
   return Date.parse(order.updatedAt) + delay * 60_000;
 }
 
-async function allOrders(): Promise<Order[]> {
+export async function allOrders(): Promise<Order[]> {
   const ids = new Set(await kv.getList("orders:all"));
   const out: Order[] = [];
   for (const store of await listStores()) for (const o of await listOrders(store.slug)) ids.delete(o.id), out.push(o);
