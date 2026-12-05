@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getOrder, getStore, publicOrder } from "@/lib/store";
+import { buyerOrderView, getOrder, getStore } from "@/lib/store";
 import { orderLinks } from "@/lib/checkout";
 import OrderLive from "@/components/OrderLive";
 
@@ -16,7 +16,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         ← {store?.name ?? "Store"}
       </a>
       <OrderLive
-        initial={{ ...publicOrder(order), links: orderLinks(order) }}
+        initial={{ ...(await buyerOrderView(order)), links: orderLinks(order) }}
         storeName={store?.name ?? ""}
         sellerName={store?.ownerName ?? "the seller"}
       />

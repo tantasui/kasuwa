@@ -20,7 +20,26 @@ type OrderView = {
   error?: string;
   events: { at: string; msg: string }[];
   links: { payPage: string; x402: string };
+  kind?: "physical" | "digital";
+  delivery?: { url?: string; text?: string };
 };
+
+function DigitalDelivery({ delivery }: { delivery: { url?: string; text?: string } }) {
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <strong>Your digital item</strong>
+      {delivery.url && (
+        <p style={{ marginTop: 8 }}>
+          <a className="btn" href={delivery.url} target="_blank" rel="noopener noreferrer">
+            Open your download
+          </a>
+        </p>
+      )}
+      {delivery.text && <pre style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{delivery.text}</pre>}
+      <p className="small muted">Keep this page link: it is your receipt and your access.</p>
+    </div>
+  );
+}
 
 declare global {
   interface Window {
@@ -190,7 +209,12 @@ export default function OrderLive({
         ) : s === "completed" ? (
           <>
             <strong>Done ✓</strong>
-            <p className="small">The seller has been paid in naira. They’ll contact you to deliver.</p>
+            <p className="small">
+              {order.kind === "digital"
+                ? "The seller has been paid in naira."
+                : "The seller has been paid in naira. They’ll contact you to deliver."}
+            </p>
+            {order.delivery && <DigitalDelivery delivery={order.delivery} />}
           </>
         ) : s === "expired" ? (
           <p>This price lock expired. Go back to the store to start again.</p>
@@ -198,6 +222,7 @@ export default function OrderLive({
           <>
             <strong>Payment received</strong>
             <p className="small muted">The agent is converting and paying the seller. This page updates by itself.</p>
+            {order.delivery && <DigitalDelivery delivery={order.delivery} />}
           </>
         )}
         <details style={{ marginTop: 12 }}>

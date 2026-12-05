@@ -26,7 +26,31 @@ export interface Product {
   /** null = unlimited. */
   stock: number | null;
   active: boolean;
+  /** "physical" needs delivering; "digital" is handed over automatically once paid. Missing = physical. */
+  kind?: ProductKind;
+  /** Digital products only. PRIVATE: shown to the seller and to paid orders, never on public pages. */
+  delivery?: DigitalDelivery;
   createdAt: string;
+}
+
+export type ProductKind = "physical" | "digital";
+
+export interface DigitalDelivery {
+  /** Private https link: Google Drive, Dropbox, Notion, a course invite… */
+  url?: string;
+  /** Text handed over after payment: a licence key, a code, instructions. */
+  text?: string;
+}
+
+export const productKind = (p: Pick<Product, "kind">): ProductKind => p.kind ?? "physical";
+
+/** Validate and normalise a digital delivery; throws a seller-readable error. */
+export function checkDelivery(d: DigitalDelivery | undefined): DigitalDelivery {
+  const url = d?.url?.trim() || undefined;
+  const text = d?.text?.trim() || undefined;
+  if (!url && !text) throw new Error("A digital product needs a private link (deliveryUrl) or text (deliveryText) to hand over after payment.");
+  if (url && !/^https:\/\/\S+$/.test(url)) throw new Error("deliveryUrl must be a full https:// link.");
+  return { url, text };
 }
 
 export type OrderStatus =
@@ -52,6 +76,8 @@ export interface Order {
   buyer: { name: string; contact: string; address?: string; note?: string };
   /** humanId is the Self nullifier: the same for every agent run by one person. */
   agent?: { address: string; verified: boolean; agentId?: string; humanId?: string };
+  /** Copied from the product at checkout. Missing = physical. */
+  kind?: ProductKind;
   status: OrderStatus;
   payment?: { txHash?: string; payer?: string };
   conversion?: { rfqId?: string; approvalTx?: string; swapTx?: string; usdtIn?: string; cngnOut?: string };
@@ -132,8 +158,18 @@ export async function updateStore(store: Store) {
 
 export async function addProduct(
   store: Store,
-  input: { name: string; description?: string; priceNgn: number; imageUrl?: string; stock?: number | null },
+  input: {
+    name: string;
+    description?: string;
+    priceNgn: number;
+    imageUrl?: string;
+    stock?: number | null;
+    kind?: ProductKind;
+    delivery?: DigitalDelivery;
+  },
 ): Promise<Product> {
+  const kind = input.kind ?? "physical";
+  const delivery = kind === "digital" ? checkDelivery(input.delivery) : undefined;
   const product: Product = {
     id: id("prd"),
     storeSlug: store.slug,
@@ -143,6 +179,8 @@ export async function addProduct(
     imageUrl: input.imageUrl,
     stock: input.stock ?? null,
     active: true,
+    kind,
+    delivery,
     createdAt: now(),
   };
   await kv.set(`product:${product.id}`, product);
@@ -202,6 +240,22 @@ export async function listOrders(storeSlug: string): Promise<Order[]> {
 
 /** Public view of an order: hides the buyer's contact details. */
 export function publicOrder(o: Order) {
-  const { buyer, ...rest } = o;
-  return { ...rest, buyer: { name: buyer.name.split(" ")[0] } };
+  const { buyer, agent, ...rest } = o;
+  return { ...rest, kind: o.kind ?? "physical", buyer: { name: buyer.name.split(" ")[0] } };
+}
+
+/** The buyer has paid once x402 settled; conversion and payout can still be running. */
+export const isPaid = (o: Order) => !!o.payment?.txHash;
+
+/**
+ * What the buyer (or anyone holding the order link) sees. Digital goods are included
+ * once the order is paid, read from the product so a seller can fix a broken link later.
+ */
+export async function buyerOrderView(o: Order) {
+  const view: ReturnType<typeof publicOrder> & { delivery?: DigitalDelivery } = publicOrder(o);
+  if (o.kind === "digital" && isPaid(o)) {
+    const p = await getProduct(o.productId);
+    if (p?.delivery) view.delivery = p.delivery;
+  }
+  return view;
 }

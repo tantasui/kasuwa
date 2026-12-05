@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { formatNgn } from "@/lib/pricing";
-import { getStore, listProducts } from "@/lib/store";
+import { getStore, listProducts, productKind } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +33,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
                 )}
                 <div style={{ marginTop: 10, fontWeight: 600 }}>{p.name}</div>
                 <div className="price">{formatNgn(p.priceNgn)}</div>
+                <div className="small muted">{productKind(p) === "digital" ? "Digital · instant delivery" : "Physical · delivered by the seller"}</div>
                 {p.stock !== null && <div className="small muted">{p.stock > 0 ? `${p.stock} left` : "Sold out"}</div>}
               </a>
             </div>

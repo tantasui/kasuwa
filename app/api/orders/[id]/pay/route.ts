@@ -3,11 +3,12 @@
  *  - humans: the order page signs with their browser wallet (MiniPay, MetaMask…)
  *  - agents: any x402 v2 client (e.g. @x402/fetch) pointed at this URL
  * Once settled, the agent converts to cNGN and pays the seller in the background.
+ * Digital goods are handed over in the response (`order.delivery`) as soon as payment settles.
  */
 import { after } from "next/server";
 import { consumeStock } from "@/lib/checkout";
 import { settleOrder } from "@/lib/settlement";
-import { getOrder, publicOrder, saveOrder } from "@/lib/store";
+import { buyerOrderView, getOrder, saveOrder } from "@/lib/store";
 import { handleX402 } from "@/lib/x402";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ async function pay(req: Request, { params }: { params: Promise<{ id: string }> }
   const order = await getOrder(id);
   if (!order) return Response.json({ error: "Order not found" }, { status: 404 });
   if (order.status !== "awaiting_payment") {
-    return Response.json({ message: "Order already paid", order: publicOrder(order) }, { status: 200 });
+    return Response.json({ message: "Order already paid", order: await buyerOrderView(order) }, { status: 200 });
   }
   if (Date.now() > Date.parse(order.expiresAt)) {
     order.status = "expired";
@@ -46,7 +47,12 @@ async function pay(req: Request, { params }: { params: Promise<{ id: string }> }
     after(() => settleOrder(fresh.id).then(() => undefined));
   }
 
-  return new Response(JSON.stringify({ message: "Paid. Converting to naira and paying the seller now.", order: publicOrder(fresh) }), {
+  const view = await buyerOrderView(fresh);
+  const message =
+    fresh.kind === "digital"
+      ? "Paid. Your digital item is in `order.delivery`. The seller is being paid in naira now."
+      : "Paid. Converting to naira and paying the seller now.";
+  return new Response(JSON.stringify({ message, order: view }), {
     status: 200,
     headers: { "content-type": "application/json", "PAYMENT-RESPONSE": outcome.paymentResponseHeader },
   });

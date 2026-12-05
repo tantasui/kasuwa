@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { formatNgn, priceNgnInUsdt } from "@/lib/pricing";
-import { getProduct, getStore } from "@/lib/store";
+import { getProduct, getStore, productKind } from "@/lib/store";
 import CheckoutForm from "@/components/CheckoutForm";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +11,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!store || !product || product.storeSlug !== store.slug || !product.active) notFound();
   const usdt = await priceNgnInUsdt(product.priceNgn).catch(() => null);
   const soldOut = product.stock !== null && product.stock <= 0;
+  const digital = productKind(product) === "digital";
 
   return (
     <main className="wrap">
@@ -28,6 +29,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <h1 style={{ fontSize: 32 }}>{product.name}</h1>
           <div className="price">{formatNgn(product.priceNgn)}</div>
           {usdt && <div className="small muted">≈ {usdt.usdtDisplay} USD₮ at today’s Textile FX rate</div>}
+          <span className="pill" style={{ marginTop: 8 }}>
+            {digital ? "Digital · you get it right after paying" : "Physical · the seller delivers"}
+          </span>
           {product.description && <p>{product.description}</p>}
         </div>
         <div className="card">
@@ -40,7 +44,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 Pay in USD₮ with any Celo wallet (MiniPay, MetaMask, Valora). No gas needed. {store.ownerName} gets
                 paid in naira.
               </p>
-              <CheckoutForm productId={product.id} maxQty={product.stock ?? 20} />
+              <CheckoutForm productId={product.id} maxQty={product.stock ?? 20} digital={digital} />
             </>
           )}
         </div>

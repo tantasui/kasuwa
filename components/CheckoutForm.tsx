@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function CheckoutForm({ productId, maxQty }: { productId: string; maxQty: number }) {
+export default function CheckoutForm({ productId, maxQty, digital = false }: { productId: string; maxQty: number; digital?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,16 +35,28 @@ export default function CheckoutForm({ productId, maxQty }: { productId: string;
 
   return (
     <form onSubmit={submit}>
-      <label htmlFor="quantity">Quantity</label>
-      <input id="quantity" name="quantity" type="number" min={1} max={Math.max(1, maxQty)} defaultValue={1} />
-      <label htmlFor="name">Deliver to (name)</label>
-      <input id="name" name="name" required placeholder="e.g. Mama Chioma" />
-      <label htmlFor="contact">Phone / WhatsApp</label>
-      <input id="contact" name="contact" required placeholder="+234…" />
-      <label htmlFor="address">Delivery address</label>
-      <textarea id="address" name="address" rows={2} placeholder="Street, area, city" />
-      <label htmlFor="note">Note to seller (optional)</label>
-      <input id="note" name="note" placeholder="Colour, size, gift message…" />
+      {digital ? (
+        <>
+          <label htmlFor="name">Your name</label>
+          <input id="name" name="name" required placeholder="e.g. Tunde" />
+          <label htmlFor="contact">Email or WhatsApp</label>
+          <input id="contact" name="contact" required placeholder="So the seller can reach you" />
+          <p className="small muted">Your download appears on the next page as soon as your payment goes through.</p>
+        </>
+      ) : (
+        <>
+          <label htmlFor="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min={1} max={Math.max(1, maxQty)} defaultValue={1} />
+          <label htmlFor="name">Deliver to (name)</label>
+          <input id="name" name="name" required placeholder="e.g. Mama Chioma" />
+          <label htmlFor="contact">Phone / WhatsApp</label>
+          <input id="contact" name="contact" required placeholder="+234…" />
+          <label htmlFor="address">Delivery address</label>
+          <textarea id="address" name="address" rows={2} placeholder="Street, area, city" />
+          <label htmlFor="note">Note to seller (optional)</label>
+          <input id="note" name="note" placeholder="Colour, size, gift message…" />
+        </>
+      )}
       <div style={{ marginTop: 16 }}>
         <button className="btn" disabled={busy}>
           {busy ? "Locking your price…" : "Continue to payment"}

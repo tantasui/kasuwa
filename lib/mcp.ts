@@ -15,6 +15,9 @@ import { settleOrder } from "./settlement";
 import {
   addProduct,
   authStore,
+  buyerOrderView,
+  checkDelivery,
+  productKind,
   createStore,
   getOrder,
   getProduct,
@@ -53,7 +56,10 @@ export function buildMcpServer() {
         "Kasuwa lets anyone open an online store in a chat, price it in naira, and get paid by buyers anywhere. " +
         "Buyers pay in USD₮ on Celo (x402, no gas needed); the Kasuwa agent converts to cNGN on Textile FX and " +
         "pays the seller's wallet in naira. SELLER FLOW: create_store (needs a Celo payout address, e.g. the seller's " +
-        "MiniPay wallet) → add_product for each item → share the store link. create_store returns an admin token; " +
+        "MiniPay wallet) → add_product for each item → share the store link. Products are physical (the seller " +
+        "delivers) or digital (kind=digital plus a private deliveryUrl and/or deliveryText that Kasuwa hands to the " +
+        "buyer automatically once they pay, e.g. an e-book Drive link, a course invite or a licence key). " +
+        "create_store returns an admin token; " +
         "keep it in the conversation and pass it to every seller tool. BUYER FLOW: find_products / view_store → " +
         "buy_product → give the buyer the pay link → order_status. Prices are in whole naira.",
     },
@@ -99,7 +105,10 @@ export function buildMcpServer() {
     "add_product",
     {
       title: "Add a product",
-      description: "Add an item to a store. Price is in whole naira. Image must be a public https URL if given.",
+      description:
+        "Add an item to a store. Price is in whole naira. Image must be a public https URL if given. " +
+        "For a digital product (e-book, template, course, preset, licence…) set kind=digital and give a private " +
+        "deliveryUrl and/or deliveryText: buyers only see it after paying, and it is handed over instantly.",
       inputSchema: {
         storeSlug: z.string(),
         adminToken: z.string(),
@@ -108,17 +117,25 @@ export function buildMcpServer() {
         description: z.string().max(600).optional(),
         imageUrl: z.string().url().optional(),
         stock: z.number().int().min(0).optional().describe("Units available; omit for unlimited"),
+        kind: z.enum(["physical", "digital"]).default("physical").describe("physical = seller delivers; digital = handed over automatically"),
+        deliveryUrl: z.string().max(1000).optional().describe("Digital only, PRIVATE: https link the buyer gets after paying"),
+        deliveryText: z.string().max(2000).optional().describe("Digital only, PRIVATE: code, licence key or instructions shown after paying"),
       },
     },
     async (a) =>
       wrap(async () => {
         const store = await authStore(a.storeSlug, a.adminToken);
-        const p = await addProduct(store, a);
+        const p = await addProduct(store, {
+          ...a,
+          delivery: a.kind === "digital" ? { url: a.deliveryUrl, text: a.deliveryText } : undefined,
+        });
         const price = await priceNgnInUsdt(p.priceNgn).catch(() => null);
         return ok(
-          `Added "${p.name}" at ${formatNgn(p.priceNgn)}${price ? ` (buyers pay about ${price.usdtDisplay} USD₮)` : ""}.\n` +
+          `Added ${p.kind === "digital" ? "digital product " : ""}"${p.name}" at ${formatNgn(p.priceNgn)}` +
+            `${price ? ` (buyers pay about ${price.usdtDisplay} USD₮)` : ""}.\n` +
+            (p.kind === "digital" ? "Buyers get the private link/text automatically right after they pay.\n" : "") +
             `Product page: ${storeUrl(store.slug)}/${p.id}`,
-          { productId: p.id },
+          { productId: p.id, kind: p.kind },
         );
       }),
   );
@@ -127,7 +144,9 @@ export function buildMcpServer() {
     "update_product",
     {
       title: "Update a product",
-      description: "Change a product's name, price, description, image or stock, or hide it (active=false).",
+      description:
+        "Change a product's name, price, description, image, stock, kind or private digital delivery " +
+        "(deliveryUrl/deliveryText), or hide it (active=false). Fixing a digital link also fixes it for past buyers.",
       inputSchema: {
         storeSlug: z.string(),
         adminToken: z.string(),
@@ -138,6 +157,9 @@ export function buildMcpServer() {
         imageUrl: z.string().url().optional(),
         stock: z.number().int().min(0).nullable().optional(),
         active: z.boolean().optional(),
+        kind: z.enum(["physical", "digital"]).optional(),
+        deliveryUrl: z.string().max(1000).optional(),
+        deliveryText: z.string().max(2000).optional(),
       },
     },
     async (a) =>
@@ -151,6 +173,15 @@ export function buildMcpServer() {
         if (a.imageUrl !== undefined) p.imageUrl = a.imageUrl;
         if (a.stock !== undefined) p.stock = a.stock;
         if (a.active !== undefined) p.active = a.active;
+        if (a.kind !== undefined) p.kind = a.kind;
+        if (productKind(p) === "digital") {
+          p.delivery = checkDelivery({
+            url: a.deliveryUrl !== undefined ? a.deliveryUrl : p.delivery?.url,
+            text: a.deliveryText !== undefined ? a.deliveryText : p.delivery?.text,
+          });
+        } else {
+          p.delivery = undefined;
+        }
         await saveProduct(p);
         return ok(`Updated "${p.name}".`, p);
       }),
@@ -172,7 +203,8 @@ export function buildMcpServer() {
           status: o.status,
           item: `${o.quantity} × ${o.productName}`,
           naira: formatNgn(o.totalNgn),
-          deliverTo: o.buyer,
+          kind: o.kind ?? "physical",
+          deliverTo: o.kind === "digital" ? { ...o.buyer, delivery: "digital: handed over automatically on payment" } : o.buyer,
           channel: o.channel,
           agent: o.agent,
           payment: o.payment?.txHash ? explorerTx(o.payment.txHash) : undefined,
@@ -232,6 +264,7 @@ export function buildMcpServer() {
               productId: p.id,
               name: p.name,
               price: formatNgn(p.priceNgn),
+              kind: productKind(p),
               store: store.name,
               storeSlug: store.slug,
               inStock: p.stock === null ? true : p.stock > 0,
@@ -264,6 +297,7 @@ export function buildMcpServer() {
               description: p.description,
               price: formatNgn(p.priceNgn),
               approxUsdt: usdt?.usdtDisplay,
+              kind: productKind(p),
               stock: p.stock,
             };
           }),
@@ -278,13 +312,14 @@ export function buildMcpServer() {
       title: "Buy a product",
       description:
         "Start a purchase. Locks the USD₮ price for 15 minutes and returns a pay link. Give the pay link to the " +
-        "buyer: they open it and pay with any Celo wallet (MiniPay, MetaMask…). An x402 agent can pay the x402 URL directly.",
+        "buyer: they open it and pay with any Celo wallet (MiniPay, MetaMask…). An x402 agent can pay the x402 URL directly. " +
+        "Digital products need no delivery address: the link/code appears on the pay page (and in order_status) once paid.",
       inputSchema: {
         productId: z.string(),
         quantity: z.number().int().min(1).max(100).default(1),
         buyerName: z.string().min(1).max(80).describe("Who the order is for"),
         buyerContact: z.string().min(3).max(120).describe("Phone/WhatsApp/email for delivery"),
-        deliveryAddress: z.string().max(300).optional(),
+        deliveryAddress: z.string().max(300).optional().describe("Physical products only"),
         note: z.string().max(300).optional(),
       },
     },
@@ -316,8 +351,10 @@ export function buildMcpServer() {
       wrap(async () => {
         const o = await getOrder(a.orderId);
         if (!o) throw new Error("Order not found.");
-        return ok(`Order ${o.id} is ${o.status}.`, {
+        const view = await buyerOrderView(o);
+        return ok(`Order ${o.id} is ${o.status}.${view.delivery ? " Digital item ready: see delivery." : ""}`, {
           ...describeOrder(o),
+          ...(view.delivery ? { delivery: view.delivery } : {}),
           payment: o.payment?.txHash ? explorerTx(o.payment.txHash) : null,
           conversion: o.conversion?.swapTx ? explorerTx(o.conversion.swapTx) : null,
           payout: o.payout ? explorerTx(o.payout.txHash) : null,
