@@ -14,15 +14,15 @@ async function order(sellerEmail?: string) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("seller emails", () => {
-  it("is a no-op without RESEND_API_KEY / EMAIL_FROM", async () => {
+  it("is a no-op without SENDBYTE_API_KEY / EMAIL_FROM", async () => {
     const fetcher = vi.fn();
     expect(await notifySeller("paid", await order("ada@example.com"), fetcher as never)).toBe(false);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("sends each event once per order, to the seller only", async () => {
-    vi.stubEnv("RESEND_API_KEY", "re_test");
-    vi.stubEnv("EMAIL_FROM", "Kasuwa <orders@example.com>");
+    vi.stubEnv("SENDBYTE_API_KEY", "sk_test_x");
+    vi.stubEnv("EMAIL_FROM", "MyShopAI <orders@example.com>");
     const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
     const o = await order("ada@example.com");
     expect(await notifySeller("paid", o, fetcher as never)).toBe(true);
@@ -32,10 +32,13 @@ describe("seller emails", () => {
     expect(body.to).toEqual(["ada@example.com"]);
     expect(body.text).toContain("Yaba");
     expect(body.text).not.toMatch(/kas_[0-9a-f]+/); // never the admin token
+    expect(body.html).toContain("Yaba");
+    expect(body.idempotency_key).toBe(`${o.id}:paid`);
+    expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe("https://api.sendbyte.africa/v1/emails");
   });
 
-  it("skips stores without an email, and a Resend failure never throws", async () => {
-    vi.stubEnv("RESEND_API_KEY", "re_test");
+  it("skips stores without an email, and a SendByte failure never throws", async () => {
+    vi.stubEnv("SENDBYTE_API_KEY", "sk_test_x");
     vi.stubEnv("EMAIL_FROM", "orders@example.com");
     const fetcher = vi.fn(async () => new Response("bad", { status: 500 }));
     expect(await notifySeller("paid", await order(), fetcher as never)).toBe(false);

@@ -11,13 +11,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!order) notFound();
   const store = await getStore(order.storeSlug);
   return (
-    <main className="wrap">
-      <a href={`/s/${order.storeSlug}`} className="small">
-        ← {store?.name ?? "Store"}
-      </a>
+    <main className="wrap checkout">
       <OrderLive
         initial={{ ...(await buyerOrderView(order)), links: orderLinks(order) }}
         storeName={store?.name ?? ""}
+        backHref={`/s/${order.storeSlug}`}
         sellerName={store?.ownerName ?? "the seller"}
       />
     </main>

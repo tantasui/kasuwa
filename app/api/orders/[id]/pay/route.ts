@@ -35,7 +35,7 @@ async function pay(req: Request, { params }: { params: Promise<{ id: string }> }
 
   let outcome: Awaited<ReturnType<typeof handleX402>>;
   try {
-    outcome = await handleX402(req, BigInt(order.usdtAmount), `Kasuwa order ${order.id}: ${order.productName}`);
+    outcome = await handleX402(req, BigInt(order.usdtAmount), `MyShopAI order ${order.id}: ${order.productName}`);
   } catch (e) {
     console.error("[pay] x402 error:", e);
     return Response.json({ error: "Payment service unavailable, try again in a moment.", detail: (e as Error).message }, { status: 503 });

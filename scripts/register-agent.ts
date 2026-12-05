@@ -1,5 +1,5 @@
 /**
- * Register the Kasuwa store agent on ERC-8004 (Celo mainnet) from the agent wallet.
+ * Register the MyShopAI store agent on ERC-8004 (Celo mainnet) from the agent wallet.
  * The registration file is embedded as a data: URI (content-addressed, no IPFS needed).
  * The transaction carries the attribution tag.
  *
@@ -23,9 +23,9 @@ async function main() {
   }
   const registration = {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-    name: "Kasuwa",
+    name: "MyShopAI",
     description:
-      "Kasuwa opens online stores for small sellers from a chat and sells to people and AI agents. Buyers pay USD₮ on " +
+      "MyShopAI opens online stores for small sellers from a chat and sells to people and AI agents. Buyers pay USD₮ on " +
       "Celo over x402; the agent converts to cNGN on Textile FX and pays the seller in naira.",
     image: `${config.publicUrl}/icon.svg`,
     services: [

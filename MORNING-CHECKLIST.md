@@ -5,10 +5,10 @@ Deadline: **Mon 7 Dec, 09:00 GMT (10:00 Lagos)**.
 ## Now (Sat 5 Dec): what's left
 Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet orders).
 - [ ] **Brimble env:** set `DEPOSIT_MNEMONIC` (new, backed up offline), `DEPOSIT_TOLERANCE_BPS=300`, `CRON_SECRET`,
-      `ENABLE_INTERNAL_TICKER=true`; optionally `RESEND_API_KEY` + `EMAIL_FROM`. Redeploy.
+      `ENABLE_INTERNAL_TICKER=true`; optionally `SENDBYTE_API_KEY` + `EMAIL_FROM`. Redeploy.
 - [ ] **Manual test on mainnet (about 5 USD₮ total):**
   1. After the redeploy, check that the logs show `[tick] internal ticker on`. Then
-     `curl -X POST https://kasuwa.brimble.app/api/cron/tick -H "x-cron-secret: $CRON_SECRET"` should return `"ran":true`
+     `curl -X POST https://myshopai.store/api/cron/tick -H "x-cron-secret: $CRON_SECRET"` should return `"ran":true`
      (or `false` if the internal ticker held the lock that second).
   2. **Exchange-style deposit:** open a ₦3,000 product in a browser *without* a wallet, check out, then withdraw the
      shown USD₮ amount from an exchange (network **Celo**) or MiniPay to the order's deposit address. The page should
@@ -27,7 +27,7 @@ Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet
 ## 1. Enroll + repo (10 min)
 - [ ] Enroll on Loops House. Copy your **attribution tag code**.
 - [ ] Create a **public** GitHub repo called `kasuwa`, then push this folder:
-  `git init && git add . && git commit -m "Kasuwa" && git remote add origin … && git push -u origin main`
+  `git init && git add . && git commit -m "MyShopAI" && git remote add origin … && git push -u origin main`
 
 ## 2. Wallet + env (10 min)
 - [ ] `npm install`
@@ -86,4 +86,4 @@ Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet
   idempotent, BigInt tolerance math, parallel ticks run once, sweep/top-up/refund all tagged, test orders left out of /proof.
 - ✅ Locally rendered: share cards (1200×630), /proof, seller dashboard; tag decoding checked against a real mainnet payout.
 - ⚠️ **Not yet run on mainnet:** the deposit sweep with gas in USD₮ (fee abstraction) and its CELO top-up fallback;
-  refunds; the exchange hot-wallet heuristic (nonce ≥ 1000 or contract → no blind refund); Resend emails.
+  refunds; the exchange hot-wallet heuristic (nonce ≥ 1000 or contract → no blind refund); SendByte emails.

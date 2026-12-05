@@ -30,7 +30,7 @@ export default async function Home() {
           <span className="line">Open a store in a chat.</span> <span className="line">Get paid in <em>naira</em>.</span>
         </h1>
         <p className="hero-lead">
-          Tell Claude what you sell. Kasuwa builds your store, takes USD₮ from buyers anywhere, from any wallet or
+          Tell Claude what you sell. MyShopAI builds your store, takes USD₮ from buyers anywhere, from any wallet or
           exchange, and pays your own wallet the naira price seconds later.
         </p>
         <div className="hero-actions">
@@ -48,12 +48,12 @@ export default async function Home() {
           <div className="showcase-grid">
             <figure className="panel chat" style={{ margin: 0 }} aria-label="Example: opening a store in Claude">
               <div className="panel-head">
-                <span>Claude, with Kasuwa connected</span>
+                <span>Claude, with MyShopAI connected</span>
                 <span>Example</span>
               </div>
               <p className="msg me">Make me a store for my ankara totes, ₦3,000 each. Pay me at 0x1321…9AF4.</p>
               <p className="msg them">
-                <span className="who">Kasuwa</span>
+                <span className="who">MyShopAI</span>
                 Done. Your store is live at <code>{host}/s/your-store</code>. Share it on WhatsApp or Instagram. Every
                 tote lands in your wallet as ₦3,000.
               </p>
@@ -99,7 +99,7 @@ export default async function Home() {
           <div>
             <h2>Your store opens in a chat.</h2>
             <p>
-              Tell Claude your shop name, what you sell and your prices in naira. Kasuwa builds the page, sets the prices and
+              Tell Claude your shop name, what you sell and your prices in naira. MyShopAI builds the page, sets the prices and
               gives you one link to share on WhatsApp, Instagram or TikTok.
             </p>
           </div>
@@ -137,7 +137,7 @@ export default async function Home() {
           <div>
             <h2>You get naira, seconds later.</h2>
             <p>
-              The Kasuwa agent converts the payment on Textile FX and sends exactly your price in cNGN to your own wallet. No
+              The MyShopAI agent converts the payment on Textile FX and sends exactly your price in cNGN to your own wallet. No
               bank abroad, no middleman, and every step is a public receipt.
             </p>
           </div>

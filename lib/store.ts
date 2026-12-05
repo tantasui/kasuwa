@@ -11,7 +11,7 @@ export interface Store {
   /** Celo address (e.g. the seller's MiniPay wallet) that receives cNGN. */
   payoutAddress: `0x${string}`;
   contact?: string;
-  /** Optional: where order, payout and refund emails go (needs RESEND_API_KEY). Private. */
+  /** Optional: where order, payout and refund emails go (needs SENDBYTE_API_KEY). Private. */
   sellerEmail?: string;
   adminTokenHash: string;
   productIds: string[];

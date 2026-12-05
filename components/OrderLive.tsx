@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createWalletClient, custom, getAddress, formatUnits } from "viem";
 import { celo } from "viem/chains";
 import PayByAddress from "./PayByAddress";
+import Stepper from "./Stepper";
 
 const USDT = getAddress("0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e");
 
@@ -122,7 +123,9 @@ export default function OrderLive({
   initial,
   storeName,
   sellerName,
+  backHref,
 }: {
+  backHref: string;
   initial: OrderView;
   storeName: string;
   sellerName: string;
@@ -196,68 +199,93 @@ export default function OrderLive({
   const step = (doneWhen: string[], nowWhen: string[]) =>
     doneWhen.includes(s) ? "done" : nowWhen.includes(s) ? "now" : "";
 
+  const stepAt = s === "completed" ? 3 : ["paid", "converting", "paying_seller", "needs_attention"].includes(s) ? 2 : 1;
+  const head =
+    s === "awaiting_payment" || s === "underpaid"
+      ? { label: "You pay", amount: `${usdt} USD₮`, sub: `Price locked until ${new Date(order.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` }
+      : s === "completed"
+        ? { label: "Order complete", amount: ngn(order.totalNgn), sub: `Paid to ${sellerName} in naira` }
+        : s === "refunded"
+          ? { label: "Refunded", amount: `${usdt} USD₮`, sub: "Sent back to you" }
+          : s === "refund_pending"
+            ? { label: "Refund owed", amount: `${usdt} USD₮`, sub: "We need an address to send it to" }
+            : s === "expired"
+              ? { label: "Price lock ended", amount: `${usdt} USD₮`, sub: "Wallet payment is closed" }
+              : { label: "Payment received", amount: `${usdt} USD₮`, sub: "Converting and paying the seller" };
+  const warn = ["needs_attention", "underpaid", "refund_pending"].includes(s);
+
   return (
-    <div className={`row${["awaiting_payment", "underpaid", "refund_pending"].includes(s) ? " pay-first" : ""}`} style={{ marginTop: 12 }}>
+    <>
+      <div className="checkout-top">
+        <a href={backHref} className="back">
+          ← {storeName || "Store"}
+        </a>
+        {!["refunded", "refund_pending"].includes(s) && <Stepper at={stepAt} />}
+      </div>
+    <div className={`checkout-grid${["awaiting_payment", "underpaid", "refund_pending"].includes(s) ? " pay-first" : ""}`}>
       <div>
-        <span className={`pill ${["needs_attention", "underpaid", "refund_pending"].includes(s) ? "warn" : ["expired", "refunded"].includes(s) ? "bad" : ""}`}>{s.replace(/_/g, " ")}</span>
-        <h1 className="product-title" style={{ marginTop: 12 }}>
+        <div className="kicker">Order {order.id.replace(/^ord_/, "#")}</div>
+        <h1 className="product-title">
           {order.quantity} × {order.productName}
         </h1>
-        <p className="muted">
-          {storeName} · {sellerName} receives <strong>{ngn(order.totalNgn)}</strong> in cNGN
+        <p className="product-desc">
+          {storeName} · {sellerName} receives <strong>{ngn(order.totalNgn)}</strong> in naira
         </p>
 
-        <ul className="steps card">
-          <li>
-            <span className={`dot ${step(["paid", "converting", "paying_seller", "completed", "needs_attention"], ["awaiting_payment"])}`}>1</span>
-            <div>
-              Buyer pays {usdt} USD₮ {order.payment?.method === "deposit" ? "(sent to the order’s address)" : "(x402, gasless)"}
-              {order.payment?.txHash && (
-                <div className="small">
-                  <a href={tx(order.payment.txHash)} target="_blank">view payment</a>
-                </div>
-              )}
-            </div>
-          </li>
-          <li>
-            <span className={`dot ${order.conversion?.swapTx ? "done" : step([], ["paid", "converting"])}`}>2</span>
-            <div>
-              Agent converts USD₮ → cNGN on Textile FX
-              {order.conversion?.swapTx && (
-                <div className="small">
-                  {order.conversion.usdtIn} USD₮ → {ngn(Number(order.conversion.cngnOut))} ·{" "}
-                  <a href={tx(order.conversion.swapTx)} target="_blank">view conversion</a>
-                </div>
-              )}
-            </div>
-          </li>
-          <li>
-            <span className={`dot ${order.payout ? "done" : step([], ["paying_seller"])}`}>3</span>
-            <div>
-              Seller paid in naira
-              {order.payout && (
-                <div className="small">
-                  {ngn(Number(order.payout.cngnAmount))} cNGN ·{" "}
-                  <a href={tx(order.payout.txHash)} target="_blank">view payout</a>
-                </div>
-              )}
-            </div>
-          </li>
-        </ul>
+        <div className="receipt">
+          <div className="receipt-head">
+            <span>What happens to your money</span>
+            <span className={`pill ${warn ? "warn" : ["expired", "refunded"].includes(s) ? "bad" : ""}`}>{s.replace(/_/g, " ")}</span>
+          </div>
+          <ol className="receipt-steps">
+            <li className={step(["paid", "converting", "paying_seller", "completed", "needs_attention"], ["awaiting_payment", "underpaid"])}>
+              <span className="n" aria-hidden="true">1</span>
+              <div>
+                You pay {usdt} USD₮ {order.payment?.method === "deposit" ? "to the order’s address" : order.payment ? "with x402, no gas" : ""}
+                {order.payment?.txHash && (
+                  <a className="small" href={tx(order.payment.txHash)} target="_blank" rel="noreferrer">view payment</a>
+                )}
+              </div>
+            </li>
+            <li className={order.conversion?.swapTx ? "done" : step([], ["paid", "converting"])}>
+              <span className="n" aria-hidden="true">2</span>
+              <div>
+                Converted to naira on Textile FX
+                {order.conversion?.swapTx && (
+                  <span className="small">
+                    {order.conversion.usdtIn} USD₮ → {ngn(Number(order.conversion.cngnOut))} ·{" "}
+                    <a href={tx(order.conversion.swapTx)} target="_blank" rel="noreferrer">view conversion</a>
+                  </span>
+                )}
+              </div>
+            </li>
+            <li className={order.payout ? "done final" : `final ${step([], ["paying_seller"])}`}>
+              <span className="n" aria-hidden="true">3</span>
+              <div>
+                {sellerName} gets {ngn(order.totalNgn)}
+                {order.payout && (
+                  <span className="small">
+                    {ngn(Number(order.payout.cngnAmount))} cNGN ·{" "}
+                    <a href={tx(order.payout.txHash)} target="_blank" rel="noreferrer">view payout</a>
+                  </span>
+                )}
+              </div>
+            </li>
+          </ol>
+        </div>
         {order.error && <div className="err">The agent hit a snag: {order.error} (it can be retried by the seller)</div>}
       </div>
 
-      <div className="card buy-card">
-        <div className="band" aria-hidden="true" />
-        <div className="inner">
+      <aside className="pay-card" aria-label="Payment">
+        <div className="pay-head">
+          <span className="label">{head.label}</span>
+          <span className="amount">{head.amount}</span>
+          <span className="sub">{head.sub}</span>
+        </div>
+        <div className="pay-body">
         {s === "awaiting_payment" ? (
           <>
-            <div className="muted small">You pay</div>
-            <div className="price-big">{usdt} USD₮</div>
-            <div className="small muted">
-              {order.quantity} × {order.productName} · {sellerName} receives {ngn(order.totalNgn)} · price locked until{" "}
-              {new Date(order.expiresAt).toLocaleTimeString()}
-            </div>
+            <h2 className="pay-title">How are you paying?</h2>
             {order.deposit && (
               <div className="method" role="group" aria-label="How are you paying?">
                 <button type="button" aria-pressed={method === "wallet"} onClick={() => setMethod("wallet")}>
@@ -269,8 +297,8 @@ export default function OrderLive({
               </div>
             )}
             {method === "wallet" || !order.deposit ? (
-              <div style={{ marginTop: order.deposit ? 0 : 16 }}>
-                <button className="btn" onClick={pay} disabled={paying}>
+              <div>
+                <button className="btn pill-btn yellow pay-cta" onClick={pay} disabled={paying}>
                   {paying ? "Confirm in your wallet…" : `Pay ${usdt} USD₮`}
                 </button>
                 <p className="small muted" style={{ margin: "8px 0 0" }}>
@@ -327,8 +355,8 @@ export default function OrderLive({
           </>
         ) : s === "completed" ? (
           <>
-            <strong>Done ✓</strong>
-            <p className="small">
+            <h2 className="pay-title">Thank you!</h2>
+            <p className="small" style={{ marginTop: 0 }}>
               {order.kind === "digital"
                 ? "The seller has been paid in naira."
                 : "The seller has been paid in naira. They’ll contact you to deliver."}
@@ -339,8 +367,8 @@ export default function OrderLive({
           <p>This price lock expired. Go back to the store to start again.</p>
         ) : (
           <>
-            <strong>Payment received</strong>
-            <p className="small muted">The agent is converting and paying the seller. This page updates by itself.</p>
+            <h2 className="pay-title">Payment received</h2>
+            <p className="small muted" style={{ marginTop: 0 }}>The agent is converting and paying the seller. This page updates by itself.</p>
             {order.delivery && <DigitalDelivery delivery={order.delivery} />}
           </>
         )}
@@ -355,7 +383,8 @@ export default function OrderLive({
           </ul>
         </details>
         </div>
-      </div>
+      </aside>
     </div>
+    </>
   );
 }

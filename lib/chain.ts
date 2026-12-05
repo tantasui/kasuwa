@@ -1,6 +1,6 @@
 /**
  * Celo clients for the store agent wallet.
- * EVERY transaction Kasuwa sends (agent wallet or a deposit address) goes through
+ * EVERY transaction MyShopAI sends (agent wallet or a deposit address) goes through
  * `sendTaggedFrom`, which appends the
  * ERC-8021 attribution suffix after the calldata. The suffix is invisible to the
  * called contract, but it is how the hackathon credits onchain activity.
@@ -75,7 +75,7 @@ export interface FeeOptions {
 
 /**
  * Send a tagged transaction from any local account and wait for it to be mined.
- * Every transaction Kasuwa sends goes through here. Throws if it reverts.
+ * Every transaction MyShopAI sends goes through here. Throws if it reverts.
  */
 export async function sendTaggedFrom(
   account: LocalAccount,

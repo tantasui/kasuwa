@@ -1,8 +1,9 @@
 /**
- * Seller emails through Resend (RESEND_API_KEY + EMAIL_FROM). A no-op when either
+ * Seller emails through SendByte (SENDBYTE_API_KEY + EMAIL_FROM). A no-op when either
  * is unset or the store has no sellerEmail. Never throws and never blocks
  * settlement: callers fire it and move on. Each (order, event) is sent at most once.
  */
+import { SendByte } from "@sendbyte/node";
 import { config } from "./config";
 import { explorerTx } from "./chain";
 import { kv } from "./db";
@@ -11,7 +12,7 @@ import { getStore, type Order } from "./store";
 export type NotifyEvent = "paid" | "payout" | "refund";
 
 export function emailEnabled(): boolean {
-  return !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  return !!(process.env.SENDBYTE_API_KEY && process.env.EMAIL_FROM);
 }
 
 const ngn = (n: number) => `₦${n.toLocaleString("en-NG")}`;
@@ -22,7 +23,7 @@ export function composeEmail(event: NotifyEvent, order: Order, storeName: string
   let subject: string;
   if (event === "paid") {
     subject = `New order: ${item} (${ngn(order.totalNgn)})`;
-    lines.push(`${order.buyer.name} paid for ${item} at ${storeName}.`, "Kasuwa is converting it to naira and will pay your wallet in a moment.");
+    lines.push(`${order.buyer.name} paid for ${item} at ${storeName}.`, "MyShopAI is converting it to naira and will pay your wallet in a moment.");
     if ((order.kind ?? "physical") === "physical") {
       lines.push("", "Deliver to:", order.buyer.name, order.buyer.contact, ...(order.buyer.address ? [order.buyer.address] : []));
       if (order.buyer.note) lines.push(`Note: ${order.buyer.note}`);
@@ -41,19 +42,37 @@ export function composeEmail(event: NotifyEvent, order: Order, storeName: string
       ...(last?.txHash ? [`Receipt: ${explorerTx(last.txHash)}`] : []),
     );
   }
-  lines.push("", `Dashboard: ${dashboardUrl}`, "", "Kasuwa");
+  lines.push("", `Dashboard: ${dashboardUrl}`, "", "MyShopAI");
   return { subject, text: lines.join("\n") };
 }
 
-export async function sendEmail(to: string, subject: string, text: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const linkify = (s: string) => s.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`);
+
+/** The plain-text body as simple HTML, so links are clickable in every client. */
+export function toHtml(text: string): string {
+  const body = linkify(escapeHtml(text)).replace(/\n/g, "<br>");
+  return `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">${body}</div>`;
+}
+
+export async function sendEmail(
+  to: string,
+  subject: string,
+  text: string,
+  fetcher: typeof fetch = fetch,
+  idempotencyKey?: string,
+): Promise<boolean> {
   if (!emailEnabled()) return false;
-  const res = await fetcher("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, text }),
-    signal: AbortSignal.timeout(10_000),
+  const client = new SendByte(process.env.SENDBYTE_API_KEY!, { fetch: fetcher, timeoutMs: 10_000, maxAttempts: 2 });
+  await client.emails.send({
+    from: process.env.EMAIL_FROM!,
+    to: [to],
+    subject,
+    text,
+    html: toHtml(text),
+    tags: ["seller"],
+    ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
   });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return true;
 }
 
@@ -66,7 +85,7 @@ export async function notifySeller(event: NotifyEvent, order: Order, fetcher: ty
     if (!(await kv.setNX(`notified:${order.id}:${event}`, Date.now()))) return false;
     // The dashboard link carries no token: the seller pastes theirs (or uses the bookmarked #token= link).
     const { subject, text } = composeEmail(event, order, store.name, `${config.publicUrl}/dashboard/${store.slug}`);
-    return await sendEmail(store.sellerEmail, subject, text, fetcher);
+    return await sendEmail(store.sellerEmail, subject, text, fetcher, `${order.id}:${event}`);
   } catch (e) {
     console.warn(`[notify] ${event} email for ${order.id} failed:`, (e as Error).message);
     return false;

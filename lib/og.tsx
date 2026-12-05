@@ -33,7 +33,7 @@ export async function shareCard(o: { eyebrow: string; title: string; subtitle?: 
       <div style={{ width: "100%", height: "100%", display: "flex", background: C.bg, fontFamily: "sans-serif" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "56px 64px", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", fontSize: 34, fontWeight: 800, color: C.ink, letterSpacing: -1 }}>
-            kasuwa<span style={{ color: C.brand }}>.</span>
+            myshopai<span style={{ color: C.brand }}>.</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 24, color: C.brand, fontWeight: 700, marginBottom: 12 }}>{o.eyebrow}</div>

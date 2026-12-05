@@ -42,7 +42,6 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
           <input id="name" name="name" required placeholder="e.g. Tunde" />
           <label htmlFor="contact">Email or WhatsApp</label>
           <input id="contact" name="contact" required placeholder="So the seller can reach you" />
-          <p className="small muted">Your download appears on the next page as soon as your payment goes through.</p>
         </>
       ) : (
         <>
@@ -67,11 +66,9 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
           wallet you control.
         </p>
       </details>
-      <div style={{ marginTop: 16 }}>
-        <button className="btn" disabled={busy}>
-          {busy ? "Locking your price…" : "Continue to payment"}
-        </button>
-      </div>
+      <button className="btn pill-btn yellow pay-cta" disabled={busy}>
+        {busy ? "Locking your price…" : "Continue to payment →"}
+      </button>
       {error && <div className="err">{error}</div>}
     </form>
   );

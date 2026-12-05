@@ -1,4 +1,4 @@
-# Kasuwa — notes for Claude Code
+# MyShopAI — notes for Claude Code
 
 Hackathon project: Celo "Agents Open for Business" (closes **Mon 7 Dec 2026, 09:00 GMT**).
 Tracks: Stablecoin Corridors (Textile FX) + Self Agent ID. Celo **mainnet** only.

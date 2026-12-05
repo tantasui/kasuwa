@@ -8,7 +8,7 @@ export default function Nav() {
   return (
     <nav className={`nav${home ? " nav--over" : ""}`}>
       <a href="/" className="logo">
-        kasuwa<span>.</span>
+        myshopai<span>.</span>
       </a>
       <div className="nav-links">
         <a href="/proof">Proof</a>

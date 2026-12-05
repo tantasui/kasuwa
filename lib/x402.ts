@@ -74,7 +74,7 @@ export async function handleX402(req: Request, usdtAmount: bigint, description: 
     url: req.url,
     description,
     mimeType: "application/json",
-    serviceName: "Kasuwa",
+    serviceName: "MyShopAI",
   };
 
   const sig = req.headers.get("PAYMENT-SIGNATURE") ?? req.headers.get("X-PAYMENT");

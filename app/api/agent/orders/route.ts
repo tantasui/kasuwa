@@ -54,7 +54,7 @@ export async function POST(req: Request) {
         {
           error: "per_person_limit_reached",
           message:
-            `The person behind this agent can spend up to ${budget.capUsdt} USD₮ per 24h at Kasuwa, shared across all ` +
+            `The person behind this agent can spend up to ${budget.capUsdt} USD₮ per 24h at MyShopAI, shared across all ` +
             `of their agents (${identity.agentCount ?? 1} registered). ${budget.spentUsdt} USD₮ is already used or ` +
             `held by open orders; this order needs ${priceUsdt}.`,
           budget,
