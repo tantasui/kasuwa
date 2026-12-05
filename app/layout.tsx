@@ -6,10 +6,10 @@ import { config } from "@/lib/config";
 
 export const metadata: Metadata = {
   metadataBase: new URL(config.publicUrl),
-  title: "MyShopAI — open a store in a chat, get paid in naira",
+  title: "MyShop AI — open a store in a chat, get paid in naira",
   description:
     "Storefronts that people and AI agents can buy from. Buyers pay USD₮ on Celo; sellers receive cNGN, converted on Textile FX.",
-  openGraph: { siteName: "MyShopAI", type: "website" },
+  openGraph: { siteName: "MyShop AI", type: "website" },
   twitter: { card: "summary_large_image" },
 };
 
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="footer-inner">
             <div>
               <a href="/" className="logo">
-                myshopai<span>.</span>
+                MyShop<span> AI</span>
               </a>
               <p>Stores that take USD₮ from anywhere and pay sellers in naira.</p>
             </div>

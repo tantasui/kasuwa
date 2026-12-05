@@ -3,12 +3,12 @@ import { OG_SIZE, shareCard } from "@/lib/og";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "MyShopAI store";
+export const alt = "MyShop AI store";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const store = await getStore(slug);
-  if (!store) return shareCard({ eyebrow: "MyShopAI", title: "Store not found", footer: "myshopai.store" });
+  if (!store) return shareCard({ eyebrow: "MyShop AI", title: "Store not found", footer: "myshopai.store" });
   const products = await listProducts(store);
   return shareCard({
     eyebrow: `A store by ${store.ownerName}`,

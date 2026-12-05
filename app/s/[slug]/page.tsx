@@ -8,15 +8,15 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const store = await getStore(slug);
-  if (!store) return { title: "Store not found · MyShopAI" };
-  const title = `${store.name} · MyShopAI`;
-  const description = store.tagline || `A MyShopAI store by ${store.ownerName}. Pay in USD₮ on Celo; the seller is paid in naira.`;
+  if (!store) return { title: "Store not found · MyShop AI" };
+  const title = `${store.name} · MyShop AI`;
+  const description = store.tagline || `A MyShop AI store by ${store.ownerName}. Pay in USD₮ on Celo; the seller is paid in naira.`;
   const url = `/s/${store.slug}`;
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website", siteName: "MyShopAI" },
+    openGraph: { title, description, url, type: "website", siteName: "MyShop AI" },
     twitter: { card: "summary_large_image", title, description },
   };
 }
@@ -31,7 +31,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
     <main className="wrap">
       <span className="pill">Pays out in naira</span>
       <h1>{store.name}</h1>
-      <p className="lead">{store.tagline || `A MyShopAI store by ${store.ownerName}.`}</p>
+      <p className="lead">{store.tagline || `A MyShop AI store by ${store.ownerName}.`}</p>
       {store.contact && <p className="small muted">Contact: {store.contact}</p>}
 
       <h2>Products</h2>

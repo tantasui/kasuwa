@@ -5,8 +5,8 @@ import { formatNgn } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Proof · MyShopAI",
-  description: "Every MyShopAI order on Celo mainnet: payments, Textile FX conversions and naira payouts, with attribution tags.",
+  title: "Proof · MyShop AI",
+  description: "Every MyShop AI order on Celo mainnet: payments, Textile FX conversions and naira payouts, with attribution tags.",
 };
 
 function Tx({ t }: { t: ProofTx }) {
@@ -33,7 +33,7 @@ export default async function ProofPage() {
       <span className="pill">Celo mainnet · live data</span>
       <h1>Proof</h1>
       <p className="lead">
-        Every order below was paid in USD₮ on Celo, converted to cNGN on Textile FX and paid out to the seller by the MyShopAI
+        Every order below was paid in USD₮ on Celo, converted to cNGN on Textile FX and paid out to the seller by the MyShop AI
         agent. Each agent transaction carries the ERC-8021 attribution tag <code>{p.agent.attributionCode}</code>.
       </p>
 

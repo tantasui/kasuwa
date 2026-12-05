@@ -1,8 +1,8 @@
-# MyShopAI
+# MyShop AI
 
 **Open a store in a chat. Get paid in naira.**
 
-MyShopAI ("market" in Hausa) is an AI agent that runs online stores for small Nigerian sellers. A seller tells Claude what they sell and the store is live. Buyers anywhere pay in **USD₮ on Celo** over x402, and the agent converts it on **Textile FX** and pays the seller's own wallet **exactly the naira price** in cNGN. AI agents can shop too, and **Self Agent ID** decides which ones get served and how much they can spend.
+MyShop AI (formerly Kasuwa, "market" in Hausa) is an AI agent that runs online stores for small Nigerian sellers. A seller tells Claude what they sell and the store is live. Buyers anywhere pay in **USD₮ on Celo** over x402, and the agent converts it on **Textile FX** and pays the seller's own wallet **exactly the naira price** in cNGN. AI agents can shop too, and **Self Agent ID** decides which ones get served and how much they can spend.
 
 - **Live:** https://myshopai.store · MCP server: `https://myshopai.store/mcp`
 - **Proof:** [myshopai.store/proof](https://myshopai.store/proof): live totals and every order's Celoscan receipts, each agent tx checked for our tag ([JSON](https://myshopai.store/api/proof))
@@ -16,7 +16,7 @@ Built for Celo's *Agents Open for Business* hackathon. Tracks: **Stablecoin Corr
 
 A seller on Instagram or WhatsApp in Lagos has customers abroad (cousins in London, friends in Houston) who want to buy for family at home. Today that sale needs a bank transfer, a remittance app or a middleman, takes days and loses 5–10% to FX spreads. Many sellers simply turn diaspora buyers away.
 
-With MyShopAI the buyer pays dollars from any Celo wallet, without gas, and the seller has naira in their wallet seconds later. In our mainnet test orders, the time from payment to seller payout was **7 seconds**.
+With MyShop AI the buyer pays dollars from any Celo wallet, without gas, and the seller has naira in their wallet seconds later. In our mainnet test orders, the time from payment to seller payout was **7 seconds**.
 
 ## Proof on Celo mainnet
 
@@ -40,12 +40,12 @@ Buyer  ──(browser wallet)─┐
 Agent  ──(Self Agent ID)──┴▶ order (USD₮ price locked 15 min)
                               │  x402 v2, USD₮, EIP-3009 (gasless for the buyer)
                               ▼
-                     MyShopAI agent wallet ──▶ Textile FX RFQ: USD₮ → cNGN   (tagged tx)
+                     MyShop AI agent wallet ──▶ Textile FX RFQ: USD₮ → cNGN   (tagged tx)
                                          ──▶ cNGN transfer to seller wallet (tagged tx)
                                          ──▶ digital goods: link/code handed to the buyer
 ```
 
-1. **Checkout.** Sellers price in whole naira. MyShopAI asks Textile for an indicative exact-output quote (how much USD₮ buys exactly ₦X of cNGN), adds a 1.5% buffer (`PRICE_BUFFER_BPS`), and locks that USD₮ price for 15 minutes.
+1. **Checkout.** Sellers price in whole naira. MyShop AI asks Textile for an indicative exact-output quote (how much USD₮ buys exactly ₦X of cNGN), adds a 1.5% buffer (`PRICE_BUFFER_BPS`), and locks that USD₮ price for 15 minutes.
 2. **Payment.** Two ways, same order:
    - **x402:** people pay from the order page with MetaMask, Rabby or another Celo wallet; agents pay with any x402 v2 client. Celo's facilitator settles to the agent wallet.
    - **Pay by address:** every order also gets its own USD₮ deposit address (QR code, copy button). Buyers can send from *any* wallet or straight from an exchange (Binance, Bybit…) without connecting anything. The page polls every 5s; up to 3% short still counts (exchange fees). The deposit is then swept to the agent wallet in **one tagged transfer with gas paid in USD₮** (Celo fee abstraction), with a tagged CELO top-up as fallback.
@@ -95,7 +95,7 @@ PUBLIC_URL=https://myshopai.store npm run agent-refused -- prd_96bb5db7abe7
 
 **As a seller, in Claude.** Settings → Connectors → *Add custom connector* → `https://myshopai.store/mcp`. Then in a new chat:
 
-> Create a MyShopAI store called "My Shop" by <your name>, payout address 0x…(your Celo wallet). Add a digital product "Test Ebook", ₦3,000, link https://… and a physical product "Test Bag", ₦3,000.
+> Create a MyShop AI store called "My Shop" by <your name>, payout address 0x…(your Celo wallet). Add a digital product "Test Ebook", ₦3,000, link https://… and a physical product "Test Bag", ₦3,000.
 
 **As a buyer.** Open the store link Claude returns, pick a product, and pay about 2.1 USD₮ from a Celo wallet that holds USD₮ (no CELO needed), or send that amount on the Celo network to the order's deposit address from any wallet or exchange. The order page shows the payment, the Textile conversion and the payout as they happen, with Celoscan links. For the digital product, the download appears as soon as the payment settles.
 
@@ -145,9 +145,20 @@ npm test                    # Vitest, offline: deposit indexes, double-spend, id
 
 Fund the agent wallet with a little CELO for gas and a few USD₮ as float. Textile's minimum is about $1 per conversion. Claude can only reach a public HTTPS URL, so deploy before connecting it. The live app runs on Brimble with Brimble Redis (`brimble.toml`). Any Node host works, and with Upstash Redis it also runs on Vercel.
 
+### Custom domain
+
+Every link the app builds (store pages, x402 resources, MCP, the ERC-8004 card) comes from `PUBLIC_URL`, so a domain change is configuration only.
+
+1. **Host:** add the domain and `www`. On Brimble that's `brimble domain add myshopai.store` and `brimble domain add www.myshopai.store`. On Render: Settings → Custom Domains.
+2. **Registrar DNS:** point the apex at the host with an ALIAS/ANAME record (`@` → `gateway.brimble.app` on Brimble), and `www` with a CNAME to the same target. Wait for the host to show the domain active with HTTPS.
+3. **Env:** set `PUBLIC_URL=https://myshopai.store` and redeploy.
+4. **ERC-8004:** `npm run update-agent-uri -- --dry` to preview, then `npm run update-agent-uri`. It calls `setAgentURI` on the existing agent (tagged tx); no new registration.
+5. **Claude:** Settings → Connectors: remove the old connector and add `https://myshopai.store/mcp`.
+6. **Email:** verify the domain with your email provider (this app uses SendByte) by adding the SPF and DKIM records it gives you, then set `SENDBYTE_API_KEY` and `EMAIL_FROM=MyShop AI <hello@myshopai.store>`.
+
 ## Tagging
 
-Every transaction MyShopAI sends (Textile approval, Textile swap, cNGN payout, deposit sweep, gas top-up, refund, ERC-8004 registration) goes through `sendTagged`/`sendTaggedFrom`, which appends the ERC-8021 suffix for `ATTRIBUTION_CODE` to its calldata. Check any of them:
+Every transaction MyShop AI sends (Textile approval, Textile swap, cNGN payout, deposit sweep, gas top-up, refund, ERC-8004 registration) goes through `sendTagged`/`sendTaggedFrom`, which appends the ERC-8021 suffix for `ATTRIBUTION_CODE` to its calldata. Check any of them:
 
 ```ts
 import { verifyTx } from "@celo/attribution-tags";

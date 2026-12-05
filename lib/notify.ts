@@ -23,7 +23,7 @@ export function composeEmail(event: NotifyEvent, order: Order, storeName: string
   let subject: string;
   if (event === "paid") {
     subject = `New order: ${item} (${ngn(order.totalNgn)})`;
-    lines.push(`${order.buyer.name} paid for ${item} at ${storeName}.`, "MyShopAI is converting it to naira and will pay your wallet in a moment.");
+    lines.push(`${order.buyer.name} paid for ${item} at ${storeName}.`, "MyShop AI is converting it to naira and will pay your wallet in a moment.");
     if ((order.kind ?? "physical") === "physical") {
       lines.push("", "Deliver to:", order.buyer.name, order.buyer.contact, ...(order.buyer.address ? [order.buyer.address] : []));
       if (order.buyer.note) lines.push(`Note: ${order.buyer.note}`);
@@ -42,7 +42,7 @@ export function composeEmail(event: NotifyEvent, order: Order, storeName: string
       ...(last?.txHash ? [`Receipt: ${explorerTx(last.txHash)}`] : []),
     );
   }
-  lines.push("", `Dashboard: ${dashboardUrl}`, "", "MyShopAI");
+  lines.push("", `Dashboard: ${dashboardUrl}`, "", "MyShop AI");
   return { subject, text: lines.join("\n") };
 }
 

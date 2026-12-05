@@ -1,5 +1,5 @@
 /**
- * Demo: an AI agent shopping a MyShopAI store on its owner's behalf.
+ * Demo: an AI agent shopping a MyShop AI store on its owner's behalf.
  *  1. Signs its request with Self Agent ID (proves a real human stands behind it).
  *  2. Creates an order at POST /api/agent/orders.
  *  3. Pays the order's x402 URL in USD₮ (gasless, EIP-3009).

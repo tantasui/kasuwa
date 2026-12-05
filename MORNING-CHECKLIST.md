@@ -27,7 +27,7 @@ Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet
 ## 1. Enroll + repo (10 min)
 - [ ] Enroll on Loops House. Copy your **attribution tag code**.
 - [ ] Create a **public** GitHub repo called `kasuwa`, then push this folder:
-  `git init && git add . && git commit -m "MyShopAI" && git remote add origin … && git push -u origin main`
+  `git init && git add . && git commit -m "MyShop AI" && git remote add origin … && git push -u origin main`
 
 ## 2. Wallet + env (10 min)
 - [ ] `npm install`
@@ -48,15 +48,15 @@ Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet
 ## 5. Deploy (20 min)
 - [ ] vercel.com → Import the GitHub repo.
 - [ ] Storage → add **Upstash Redis** (free). It fills in the two `UPSTASH_*` vars.
-- [ ] Add every var from your `.env`. Set `PUBLIC_URL=https://<your-app>.vercel.app`.
+- [ ] Add every var from your `.env`. Set `PUBLIC_URL=https://myshopai.store`.
 - [ ] Redeploy, then open the site. The home page should load.
 
 ## 6. Identity + registration (10 min)
-- [ ] With `PUBLIC_URL` set to the Vercel URL in your local `.env`, run `npm run register-agent`. Put the printed id in `ERC8004_AGENT_ID` (both locally and on Vercel).
+- [ ] With `PUBLIC_URL=https://myshopai.store` in your local `.env`, run `npm run register-agent`. Put the printed id in `ERC8004_AGENT_ID` (both locally and on the host).
 - [ ] On Loops House: add the agent wallet to your entry, and register it as your **x402 PayTo address**.
 
 ## 7. Connect Claude + make the real store (15 min)
-- [ ] Claude → Settings → Connectors → Add custom connector → `https://<your-app>.vercel.app/mcp`
+- [ ] Claude → Settings → Connectors → Add custom connector → `https://myshopai.store/mcp`
 - [ ] Get **one real seller** (a friend who sells something), plus their Celo wallet address (MiniPay works).
 - [ ] In Claude: "Create a store for <name>'s <business>. Payout address 0x…" → add 2–4 products priced at ₦3,000 or more.
 
@@ -68,7 +68,7 @@ Steps 1–7 below are done (live on Brimble, ERC-8004 #10260, two tagged mainnet
 ## 9. Self Agent ID buyer (optional, for the 2nd track)
 - [ ] `npm run wallet` again → `BUYER_PRIVATE_KEY` (the demo shopping agent). Fund it with about 5 USD₮.
 - [ ] Register that key at https://app.ai.self.xyz. Scanning your passport in the Self app is required on mainnet.
-- [ ] `PUBLIC_URL=https://<your-app>.vercel.app npm run agent-buyer -- <productId> "Name" "+234…" "Address"`
+- [ ] `PUBLIC_URL=https://myshopai.store npm run agent-buyer -- <productId> "Name" "+234…" "Address"`
 - [ ] Show that an **unsigned** request gets refused (403 `self_agent_id_required`). That's the "decides which agents get served" part.
 
 ## Demo video (2–3 min)

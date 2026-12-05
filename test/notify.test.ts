@@ -22,7 +22,7 @@ describe("seller emails", () => {
 
   it("sends each event once per order, to the seller only", async () => {
     vi.stubEnv("SENDBYTE_API_KEY", "sk_test_x");
-    vi.stubEnv("EMAIL_FROM", "MyShopAI <orders@example.com>");
+    vi.stubEnv("EMAIL_FROM", "MyShop AI <orders@example.com>");
     const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
     const o = await order("ada@example.com");
     expect(await notifySeller("paid", o, fetcher as never)).toBe(true);

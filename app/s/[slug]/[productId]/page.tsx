@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; productId: string }> }): Promise<Metadata> {
   const { slug, productId } = await params;
   const [store, product] = await Promise.all([getStore(slug), getProduct(productId)]);
-  if (!store || !product || product.storeSlug !== store.slug || !product.active) return { title: "Not found · MyShopAI" };
+  if (!store || !product || product.storeSlug !== store.slug || !product.active) return { title: "Not found · MyShop AI" };
   const title = `${product.name} · ${formatNgn(product.priceNgn)} · ${store.name}`;
   const description =
     (product.description ? `${product.description.slice(0, 150)} · ` : "") +
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website", siteName: "MyShopAI" },
+    openGraph: { title, description, url, type: "website", siteName: "MyShop AI" },
     twitter: { card: "summary_large_image", title, description },
   };
 }

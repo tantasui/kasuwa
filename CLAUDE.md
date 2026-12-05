@@ -1,4 +1,4 @@
-# MyShopAI — notes for Claude Code
+# MyShop AI — notes for Claude Code
 
 Hackathon project: Celo "Agents Open for Business" (closes **Mon 7 Dec 2026, 09:00 GMT**).
 Tracks: Stablecoin Corridors (Textile FX) + Self Agent ID. Celo **mainnet** only.
@@ -30,7 +30,7 @@ x402 on Celo https://x402.celo.org/skill.md · Self Agent ID https://docs.self.x
 - `lib/checkout.ts` order creation/pricing · `lib/pricing.ts` NGN→USD₮ via Textile preview
 - `app/api/orders/[id]/pay/route.ts` x402 payment → `after()` → `lib/settlement.ts`
 - `lib/textile.ts` RFQ v2 client · `lib/self.ts` Self Agent ID verify · `lib/db.ts` Upstash/file KV
-- `scripts/` wallet, textile-check, register-agent, agent-buyer
+- `scripts/` wallet, textile-check, register-agent, update-agent-uri (ERC-8004 setAgentURI), agent-buyer
 
 ## Commands
 `npm run dev` · `npm run build` · `npm run typecheck` · `npm run textile-check [-- --firm|--swap]`

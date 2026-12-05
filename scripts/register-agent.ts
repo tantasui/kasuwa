@@ -1,6 +1,6 @@
 /**
- * Register the MyShopAI store agent on ERC-8004 (Celo mainnet) from the agent wallet.
- * The registration file is embedded as a data: URI (content-addressed, no IPFS needed).
+ * Register the MyShop AI store agent on ERC-8004 (Celo mainnet) from the agent wallet.
+ * The registration file (scripts/agent-registration.ts) is embedded as a data: URI.
  * The transaction carries the attribution tag.
  *
  *   npm run register-agent
@@ -8,7 +8,8 @@
  */
 import "./env";
 import { decodeEventLog, parseAbi } from "viem";
-import { ERC8004_IDENTITY_REGISTRY, config } from "../lib/config";
+import { ERC8004_IDENTITY_REGISTRY } from "../lib/config";
+import { agentRegistrationUri } from "./agent-registration";
 import { agentAccount, publicClient, writeTagged } from "../lib/chain";
 
 const abi = parseAbi([
@@ -18,25 +19,7 @@ const abi = parseAbi([
 
 async function main() {
   const me = agentAccount().address;
-  if (config.publicUrl.includes("localhost")) {
-    throw new Error("Set PUBLIC_URL to your deployed URL first — it goes into the agent's public registration.");
-  }
-  const registration = {
-    type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-    name: "MyShopAI",
-    description:
-      "MyShopAI opens online stores for small sellers from a chat and sells to people and AI agents. Buyers pay USD₮ on " +
-      "Celo over x402; the agent converts to cNGN on Textile FX and pays the seller in naira.",
-    image: `${config.publicUrl}/icon.svg`,
-    services: [
-      { name: "web", endpoint: config.publicUrl },
-      { name: "MCP", endpoint: `${config.publicUrl}/mcp`, version: "2025-06-18" },
-    ],
-    x402Support: true,
-    active: true,
-    supportedTrust: ["reputation"],
-  };
-  const uri = `data:application/json;base64,${Buffer.from(JSON.stringify(registration)).toString("base64")}`;
+  const uri = agentRegistrationUri();
 
   console.log(`Registering agent ${me} on ERC-8004 (${ERC8004_IDENTITY_REGISTRY})…`);
   const hash = await writeTagged({

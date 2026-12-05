@@ -1,5 +1,5 @@
 /**
- * MyShopAI MCP server. Connect it to Claude (claude.ai → Settings → Connectors →
+ * MyShop AI MCP server. Connect it to Claude (claude.ai → Settings → Connectors →
  * Add custom connector → https://YOUR-APP/mcp) and talk to it:
  *   Sellers: "Make me a store for my ankara bags…"  → create_store, add_product…
  *   Buyers:  "Find me a gift under ₦30k and buy it" → find_products, buy_product
@@ -58,11 +58,11 @@ export function buildMcpServer() {
     { name: "myshopai", version: "0.1.0" },
     {
       instructions:
-        "MyShopAI lets anyone open an online store in a chat, price it in naira, and get paid by buyers anywhere. " +
-        "Buyers pay in USD₮ on Celo (x402, no gas needed); the MyShopAI agent converts to cNGN on Textile FX and " +
+        "MyShop AI lets anyone open an online store in a chat, price it in naira, and get paid by buyers anywhere. " +
+        "Buyers pay in USD₮ on Celo (x402, no gas needed); the MyShop AI agent converts to cNGN on Textile FX and " +
         "pays the seller's wallet in naira. SELLER FLOW: create_store (needs a Celo payout address, e.g. the seller's " +
         "MiniPay wallet) → add_product for each item → share the store link. Products are physical (the seller " +
-        "delivers) or digital (kind=digital plus a private deliveryUrl and/or deliveryText that MyShopAI hands to the " +
+        "delivers) or digital (kind=digital plus a private deliveryUrl and/or deliveryText that MyShop AI hands to the " +
         "buyer automatically once they pay, e.g. an e-book Drive link, a course invite or a licence key). " +
         "create_store returns an admin token; " +
         "keep it in the conversation and pass it to every seller tool. BUYER FLOW: find_products / view_store → " +
@@ -77,7 +77,7 @@ export function buildMcpServer() {
     {
       title: "Create a store",
       description:
-        "Open a new MyShopAI storefront. Returns the public store link and an admin token the seller needs for all " +
+        "Open a new MyShop AI storefront. Returns the public store link and an admin token the seller needs for all " +
         "other seller tools. The payout address is the Celo wallet that receives naira (cNGN) for every sale.",
       inputSchema: {
         storeName: z.string().min(2).max(60).describe("Store name, e.g. 'Ada's Ankara Bags'"),
@@ -318,7 +318,7 @@ export function buildMcpServer() {
     "find_products",
     {
       title: "Find products",
-      description: "Search every MyShopAI store. Leave query empty to browse everything. Prices are in naira.",
+      description: "Search every MyShop AI store. Leave query empty to browse everything. Prices are in naira.",
       inputSchema: {
         query: z.string().optional(),
         maxPriceNgn: z.number().int().positive().optional(),
@@ -457,7 +457,7 @@ export function buildMcpServer() {
     {
       title: "Set a refund address",
       description:
-        "Tell MyShopAI where to send a buyer's refund (a Celo wallet address that can receive USD₮, e.g. MiniPay or Valora; " +
+        "Tell MyShop AI where to send a buyer's refund (a Celo wallet address that can receive USD₮, e.g. MiniPay or Valora; " +
         "not an exchange deposit address). Use it when order_status says refund_pending; the refund is sent straight away.",
       inputSchema: { orderId: z.string(), address: z.string().describe("0x… Celo address") },
     },
@@ -478,7 +478,7 @@ export function buildMcpServer() {
   server.registerTool(
     "agent_info",
     {
-      title: "About the MyShopAI agent",
+      title: "About the MyShop AI agent",
       description: "The store agent's wallet, ERC-8004 identity and balances.",
       inputSchema: {},
     },
@@ -489,7 +489,7 @@ export function buildMcpServer() {
           erc20Balance(TOKENS.USDT.address, addr),
           erc20Balance(TOKENS.CNGN.address, addr),
         ]);
-        return ok("MyShopAI store agent", {
+        return ok("MyShop AI store agent", {
           wallet: addr,
           erc8004AgentId: config.erc8004AgentId || "not registered yet",
           balances: { USDT: formatUnits(usdt, 6), cNGN: formatUnits(cngn, 6) },

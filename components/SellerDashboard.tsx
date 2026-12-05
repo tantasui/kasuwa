@@ -82,7 +82,7 @@ export default function SellerDashboard({ slug }: { slug: string }) {
         }}
       >
         <strong>Seller dashboard</strong>
-        <p className="small muted">Paste the admin token MyShopAI gave you when the store was created.</p>
+        <p className="small muted">Paste the admin token MyShop AI gave you when the store was created.</p>
         <input name="token" type="password" placeholder="Admin token" autoComplete="off" required />
         <button className="btn" type="submit" style={{ marginTop: 8 }}>Open dashboard</button>
       </form>

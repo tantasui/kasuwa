@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import SellerDashboard from "@/components/SellerDashboard";
 
 export const metadata: Metadata = {
-  title: "Seller dashboard · MyShopAI",
+  title: "Seller dashboard · MyShop AI",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
