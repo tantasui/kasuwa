@@ -105,3 +105,42 @@ describe("refunds", () => {
     expect(after.refunds?.[0].to?.toLowerCase()).toBe(BUYER);
   });
 });
+
+describe("stray deposits", () => {
+  it("a deposit to an order already paid by x402 is swept and sent back, tagged", async () => {
+    const o = await makeOrder();
+    const order = (await getOrder(o.id))!;
+    order.status = "completed";
+    order.payment = { method: "x402", payer: BUYER, amount: "2100000", txHash: `0x${"e".repeat(64)}` };
+    await saveOrder(order);
+    chainState.balances.set(o.deposit!.address.toLowerCase(), 2_100_000n);
+    const report = await tick();
+    expect(report.refunded).toContain(o.id);
+    const after = (await getOrder(o.id))!;
+    expect(after.status).toBe("completed"); // the order itself stands
+    expect(after.deposit!.sweepTx).toBeDefined();
+    const refund = sent.at(-1)!;
+    expect(refund.data.toLowerCase()).toContain(BUYER.slice(2));
+    expect(tagged(refund.data)).toBe(true);
+    // next tick does nothing more
+    const n = sent.length;
+    await tick();
+    expect(sent.length).toBe(n);
+  });
+
+  it("a short deposit never topped up is refunded after the 24h window", async () => {
+    const o = await makeOrder({ refundAddress: BUYER });
+    const order = (await getOrder(o.id))!;
+    order.status = "underpaid";
+    order.deposit!.received = "1000000";
+    await saveOrder(order);
+    chainState.balances.set(o.deposit!.address.toLowerCase(), 1_000_000n);
+    const inWindow = await tick(Date.parse(order.expiresAt) + 60_000);
+    expect(inWindow.refunded).not.toContain(o.id);
+    const report = await tick(Date.parse(order.expiresAt) + 25 * 3_600_000);
+    expect(report.refunded).toContain(o.id);
+    const after = (await getOrder(o.id))!;
+    expect(after.status).toBe("refunded");
+    expect(after.refunds?.[0].to?.toLowerCase()).toBe(BUYER);
+  });
+});

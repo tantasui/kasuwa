@@ -11,14 +11,16 @@
 import { TOKENS, config } from "./config";
 import { transferTagged } from "./chain";
 import { kv, withLock } from "./db";
-import { checkDeposit, depositWindowOpen } from "./deposit";
+import { checkDeposit, depositBalance, depositWindowOpen } from "./deposit";
 import { classifyDeposit } from "./money";
-import { refundOrder, retryPendingRefund } from "./refund";
+import { MIN_STRAY_REFUND, refundOrder, refundStrayDeposit, retryPendingRefund } from "./refund";
 import { settleOrder } from "./settlement";
 import { getOrder, listOrders, listStores, saveOrder, type Order } from "./store";
 
 export const RETRY_DELAYS_MIN = [2, 5, 10, 20, 30];
 export const MAX_SETTLE_ATTEMPTS = 6;
+/** After the late window closes, deposit addresses are still checked this long for stray money. */
+const STRAY_WATCH_MS = 7 * 24 * 3_600_000;
 
 export interface TickReport {
   ran: boolean;
@@ -75,9 +77,29 @@ async function handle(order: Order, now: number, report: TickReport) {
     return;
   }
 
+  // (c) money stuck on a deposit address: a short deposit never topped up, or a
+  // deposit to an order that x402 already paid
+  if (order.deposit && !order.deposit.sweepTx && now <= Date.parse(order.expiresAt) + STRAY_WATCH_MS) {
+    const closedUnpaid = ["awaiting_payment", "underpaid", "expired"].includes(order.status);
+    const paidElsewhere = order.payment?.method === "x402";
+    if (closedUnpaid || paidElsewhere) {
+      const balance = await depositBalance(order.deposit.address as `0x${string}`);
+      if (balance >= MIN_STRAY_REFUND) {
+        order.deposit.received = balance.toString();
+        await refundStrayDeposit(
+          order,
+          closedUnpaid ? "deposit too short and not topped up within 24h" : "second payment: order was already paid by wallet",
+          closedUnpaid,
+        );
+        report.refunded.push(order.id);
+        return;
+      }
+    }
+  }
+
   // (c) money owed back: second payments, and refunds waiting for an address
-  if (order.duplicatePayments?.some((d) => !d.refundTx)) {
-    for (const d of order.duplicatePayments.filter((x) => !x.refundTx)) {
+  if (order.duplicatePayments?.some((d) => !d.refundTx && d.method === "x402")) {
+    for (const d of order.duplicatePayments.filter((x) => !x.refundTx && x.method === "x402")) {
       const target = order.refundAddress ?? d.payer;
       if (!target) continue;
       d.refundTx = await transferTagged(TOKENS.USDT.address, target as `0x${string}`, BigInt(d.amount));

@@ -13,7 +13,7 @@
 import { getAddress, type Address } from "viem";
 import { TOKENS, isAddress } from "./config";
 import { publicClient, transferTagged } from "./chain";
-import { sweepDeposit } from "./deposit";
+import { scanDepositTransfers, sweepDeposit } from "./deposit";
 import { notify } from "./notify";
 import { getOrder, saveOrder, type Order } from "./store";
 
@@ -74,6 +74,46 @@ export async function refundOrder(order: Order, opts: { reason: string; amount?:
   }
   await saveOrder(order, `Refunded ${fmt(amount)} USD₮ to ${to} (${opts.reason}, tx ${txHash})`);
   if (opts.full) notify("refund", order);
+  return order;
+}
+
+/** Below this a stray deposit is not worth a sweep and a refund (0.05 USD₮). */
+export const MIN_STRAY_REFUND = 50_000n;
+
+/**
+ * Money that reached an order's deposit address but can't pay for the order:
+ * a second payment on an order already paid by x402, or a short deposit that was
+ * never topped up. Sweep it, then send it back (or mark it pending).
+ */
+export async function refundStrayDeposit(order: Order, reason: string, full: boolean): Promise<Order> {
+  if (!order.deposit) throw new Error("This order has no deposit address.");
+  if (!order.deposit.senders?.length) {
+    const scan = await scanDepositTransfers(order.deposit.address as Address, order.deposit.fromBlock).catch(() => null);
+    if (scan) order.deposit.senders = scan.senders;
+  }
+  if (full) {
+    // The deposit is the order's only payment: record it so the refund goes back the way it came.
+    order.payment = { method: "deposit", amount: order.deposit.received, payer: order.deposit.senders?.[0] };
+    return refundOrder(order, { reason, full: true });
+  }
+  await sweepDeposit(order);
+  const amount = BigInt(order.deposit.swept ?? "0");
+  order.duplicatePayments = [
+    ...(order.duplicatePayments ?? []),
+    { method: "deposit", payer: order.deposit.senders?.[0], amount: amount.toString(), refundTx: "pending" },
+  ];
+  // Refund address, else the x402 payer (the buyer's own signing wallet), else a non-exchange sender.
+  const to = await refundTarget(order);
+  if (!to) {
+    order.refunds = [...(order.refunds ?? []), { reason, amount: amount.toString(), at: new Date().toISOString() }];
+    order.duplicatePayments.at(-1)!.refundTx = undefined;
+    await saveOrder(order, `Refund of ${fmt(amount)} USD₮ owed (${reason}), waiting for a refund address`);
+    return order;
+  }
+  const txHash = await transferTagged(TOKENS.USDT.address, to, amount);
+  order.duplicatePayments.at(-1)!.refundTx = txHash;
+  order.refunds = [...(order.refunds ?? []), { reason, amount: amount.toString(), to, txHash, at: new Date().toISOString() }];
+  await saveOrder(order, `Refunded ${fmt(amount)} USD₮ to ${to} (${reason}, tx ${txHash})`);
   return order;
 }
 
