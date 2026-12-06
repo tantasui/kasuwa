@@ -94,4 +94,4 @@ Updated 2026-12-06 04:20 UTC. Live version: https://myshopai.store/proof
 
 - 7 real orders on Celo mainnet, ₦15,000 paid out in cNGN through Textile FX, every agent tx tagged.
 - An AI agent with a verified human behind it (Self Agent ID #270) bought a 12kg kettlebell: paid 1.26 USD₮ over x402, the seller got ₦1,800 in naira seconds later. Unverified agents get a 403.
-- Tag: @Celo @CeloDevs @selfxyz · repo https://github.com/tantasui/kasuwa · proof https://myshopai.store/proof
+- Tag: @Celo @CeloDevs @selfxyz · repo https://github.com/tantasui/myshopai · proof https://myshopai.store/proof
