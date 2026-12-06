@@ -1,4 +1,4 @@
-const STEPS = ["Your details", "Pay", "Seller paid"];
+const STEPS = ["Your details", "Pay", "Completed"];
 
 /** Checkout progress. `at` is the current step (0–2); 3 means everything is done. */
 export default function Stepper({ at }: { at: number }) {

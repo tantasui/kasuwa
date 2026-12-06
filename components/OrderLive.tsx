@@ -94,6 +94,16 @@ declare global {
   }
 }
 
+/** Buyer-facing status names. */
+const STATUS_LABEL: Record<string, string> = {
+  awaiting_payment: "awaiting payment",
+  paid: "paid",
+  converting: "processing",
+  paying_seller: "processing",
+  completed: "completed",
+  needs_attention: "processing",
+};
+
 const tx = (h?: string) => (h ? `https://celoscan.io/tx/${h}` : undefined);
 const ngn = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
@@ -235,7 +245,7 @@ export default function OrderLive({
         <div className="receipt">
           <div className="receipt-head">
             <span>What happens to your money</span>
-            <span className={`pill ${warn ? "warn" : ["expired", "refunded"].includes(s) ? "bad" : ""}`}>{s.replace(/_/g, " ")}</span>
+            <span className={`pill ${warn ? "warn" : ["expired", "refunded"].includes(s) ? "bad" : ""}`}>{STATUS_LABEL[s] ?? s.replace(/_/g, " ")}</span>
           </div>
           <ol className="receipt-steps">
             <li className={step(["paid", "converting", "paying_seller", "completed", "needs_attention"], ["awaiting_payment", "underpaid"])}>
@@ -251,24 +261,12 @@ export default function OrderLive({
               <span className="n" aria-hidden="true">2</span>
               <div>
                 Converted to naira on Textile FX
-                {order.conversion?.swapTx && (
-                  <span className="small">
-                    {order.conversion.usdtIn} USD₮ → {ngn(Number(order.conversion.cngnOut))} ·{" "}
-                    <a href={tx(order.conversion.swapTx)} target="_blank" rel="noreferrer">view conversion</a>
-                  </span>
-                )}
               </div>
             </li>
             <li className={order.payout ? "done final" : `final ${step([], ["paying_seller"])}`}>
               <span className="n" aria-hidden="true">3</span>
               <div>
-                {sellerName} gets {ngn(order.totalNgn)}
-                {order.payout && (
-                  <span className="small">
-                    {ngn(Number(order.payout.cngnAmount))} cNGN ·{" "}
-                    <a href={tx(order.payout.txHash)} target="_blank" rel="noreferrer">view payout</a>
-                  </span>
-                )}
+                Completed
               </div>
             </li>
           </ol>
