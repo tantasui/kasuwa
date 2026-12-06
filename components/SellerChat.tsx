@@ -129,7 +129,7 @@ export default function SellerChat({
   /** The full-page chat at /chat: fills the window and has no "open full screen" link. */
   full?: boolean;
 }) {
-  const { messages, sendMessage, status, error, clearError } = useChat({
+  const { messages, sendMessage, setMessages, status, error, clearError } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const [input, setInput] = useState("");
@@ -236,6 +236,18 @@ export default function SellerChat({
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [messages, status]);
 
+  // Start over: forget this chat's store (it stays live) and clear the conversation.
+  async function newStore() {
+    if (busy) return;
+    if (messages.length && !window.confirm("Start a new store? This clears the chat. Your current store stays live.")) return;
+    await fetch("/api/chat/reset", { method: "POST" }).catch(() => null);
+    setMessages([]);
+    clearError();
+    setInput("");
+    setPhoto(null);
+    setNote(null);
+  }
+
   async function pickPhoto(f: File | undefined) {
     if (!f) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) return setNote("Please choose a JPEG, PNG or WebP photo.");
@@ -277,13 +289,20 @@ export default function SellerChat({
     <div className={`seller-chat${full ? " full" : ""}`} id="build">
       <div className="chat-head">
         <span>MyShop AI assistant</span>
-        {full ? (
-          <span className="live">Live</span>
-        ) : (
-          <a className="chat-expand" href="/chat" target="_blank" rel="noreferrer">
-            Open full screen ↗
-          </a>
-        )}
+        <span className="chat-head-actions">
+          {messages.length > 0 && (
+            <button type="button" className="chat-expand" onClick={newStore} disabled={busy}>
+              New store
+            </button>
+          )}
+          {full ? (
+            <span className="live">Live</span>
+          ) : (
+            <a className="chat-expand" href="/chat" target="_blank" rel="noreferrer">
+              Open full screen ↗
+            </a>
+          )}
+        </span>
       </div>
       <div className="chat-scroll" ref={scroller} aria-live="polite">
         <div className="msg them">

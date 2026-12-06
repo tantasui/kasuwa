@@ -11,6 +11,7 @@ import {
   MESSAGES_PER_IP_PER_DAY,
   STORES_PER_IP_PER_DAY,
   canCreateStore,
+  clearSellerSession,
   getSellerSession,
   limitMessage,
   overBudget,
@@ -120,6 +121,19 @@ describe("seller chat tools", () => {
     expect(byName.add_product).toMatchObject({ ok: true, card: { type: "product", name: "Ankara tote", price: "₦3,000" } });
     expect(byName.list_orders).toMatchObject({ ok: true });
     expect((await getStore(session!.slug))?.productIds).toHaveLength(1);
+  });
+
+  it("can open a second store in the same chat, and 'New store' forgets the current one", async () => {
+    const ctx = fresh();
+    const tools = sellerTools(ctx);
+    const a = await exec(tools, "create_store", { storeName: "First Shop", ownerName: "Ada", payoutAddress: PAYOUT, sellerEmail: "ada@example.com" });
+    const b = await exec(tools, "create_store", { storeName: "Second Shop", ownerName: "Ada", payoutAddress: PAYOUT, sellerEmail: "ada@example.com" });
+    expect(a).toMatchObject({ ok: true });
+    expect(b).toMatchObject({ ok: true, card: { storeName: "Second Shop" } });
+    expect((await getSellerSession(ctx.sid))?.slug).toMatch(/second-shop/);
+    await clearSellerSession(ctx.sid);
+    expect(await getSellerSession(ctx.sid)).toBeNull();
+    expect(await exec(tools, "list_orders", {})).toMatchObject({ ok: false });
   });
 
   it("refuses store-scoped tools until this chat has a store", async () => {

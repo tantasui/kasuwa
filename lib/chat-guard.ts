@@ -150,3 +150,8 @@ export async function getSellerSession(sid: string): Promise<SellerSession | nul
 export async function setSellerSession(sid: string, s: SellerSession): Promise<void> {
   await kv.set(`chat:seller:${sid}`, s);
 }
+
+/** Forget this chat's store, so the next conversation can open a new one. The store itself is untouched. */
+export async function clearSellerSession(sid: string): Promise<void> {
+  await kv.del(`chat:seller:${sid}`);
+}

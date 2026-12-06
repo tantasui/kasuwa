@@ -155,7 +155,8 @@ Photos: ${
   }
 
 Rules:
-- You can only manage the store created in this chat. You never see or need an admin token; the server handles it. If a tool says there is no store yet, create one first.
+- You manage the store opened in this chat. You never see or need an admin token; the server handles it. If a tool says there is no store yet, create one first.
+- If the seller wants to open another, separate store, that's fine: collect its details and call create_store. From then on this chat manages the new store; their earlier store stays live and they keep its dashboard link.
 - If a tool returns an error, explain it simply and ask for what's needed (e.g. a payout address must be 42 characters starting with 0x).
 - For anything else (buying, refunds, the Celo/Textile details), answer briefly and point to ${config.publicUrl}/proof or the MCP connector at ${config.publicUrl}/mcp.
 ${store ? `\nThis chat already has a store: "${store.name}" (storeSlug "${store.slug}", ${config.publicUrl}/s/${store.slug}).` : ""}`;
