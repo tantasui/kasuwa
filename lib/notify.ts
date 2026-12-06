@@ -8,6 +8,7 @@ import { config } from "./config";
 import { explorerTx } from "./chain";
 import { kv } from "./db";
 import { getProduct, getStore, type Order } from "./store";
+import { renderEmail, renderText, type EmailSpec } from "./email-layout";
 
 export type NotifyEvent = "paid" | "payout" | "refund";
 
@@ -17,33 +18,63 @@ export function emailEnabled(): boolean {
 
 const ngn = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
-export function composeEmail(event: NotifyEvent, order: Order, storeName: string, dashboardUrl: string) {
+const usdt = (atomic: string) => `${(Number(atomic) / 1e6).toFixed(2)} USD₮`;
+
+/** A composed email: subject plus matching HTML and plain-text bodies. */
+export type ComposedEmail = { subject: string; text: string; html: string };
+const build = (subject: string, spec: EmailSpec): ComposedEmail => ({ subject, text: renderText(spec), html: renderEmail(spec) });
+
+export function composeEmail(event: NotifyEvent, order: Order, storeName: string, dashboardUrl: string): ComposedEmail {
   const item = `${order.quantity} × ${order.productName}`;
-  const lines: string[] = [];
-  let subject: string;
+  const dashboard = { label: "Open my dashboard", url: dashboardUrl, kind: "green" as const };
   if (event === "paid") {
-    subject = `New order: ${item} (${ngn(order.totalNgn)})`;
-    lines.push(`${order.buyer.name} paid for ${item} at ${storeName}.`, "MyShop AI is converting it to naira and will pay your wallet in a moment.");
-    if ((order.kind ?? "physical") === "physical") {
-      lines.push("", "Deliver to:", order.buyer.name, order.buyer.contact, ...(order.buyer.address ? [order.buyer.address] : []));
-      if (order.buyer.note) lines.push(`Note: ${order.buyer.note}`);
-    } else {
-      lines.push("", "It is a digital product: the buyer already has the download.");
+    const physical = (order.kind ?? "physical") === "physical";
+    const rows: [string, string][] = [["Item", item], ["Order", order.id]];
+    if (physical) {
+      rows.push(["Deliver to", [order.buyer.name, order.buyer.contact, order.buyer.address].filter(Boolean).join("\n")]);
+      if (order.buyer.note) rows.push(["Note", order.buyer.note]);
     }
-  } else if (event === "payout") {
-    subject = `You were paid ${ngn(Number(order.payout?.cngnAmount ?? order.totalNgn))} for ${item}`;
-    lines.push(`${order.payout?.cngnAmount ?? order.totalNgn} cNGN is in your wallet for order ${order.id}.`);
-    if (order.payout) lines.push(`Receipt: ${explorerTx(order.payout.txHash)}`);
-  } else {
-    const last = order.refunds?.filter((r) => r.txHash).at(-1);
-    subject = `Order ${order.id} was refunded`;
-    lines.push(
-      `The buyer's payment for ${item} was refunded${last ? ` (${Number(last.amount) / 1e6} USD₮, ${last.reason})` : ""}.`,
-      ...(last?.txHash ? [`Receipt: ${explorerTx(last.txHash)}`] : []),
-    );
+    return build(`New order: ${item} (${ngn(order.totalNgn)})`, {
+      preheader: `${order.buyer.name} paid for ${item}. Your naira is on its way.`,
+      head: { label: "New order", amount: ngn(order.totalNgn), sub: `${item} at ${storeName}` },
+      title: `${order.buyer.name.split(" ")[0]} just bought from you`,
+      paragraphs: [
+        physical
+          ? "The payment is in. MyShop AI is converting it to naira and will pay your wallet in a moment. Please arrange delivery with the buyer."
+          : "The payment is in. MyShop AI is converting it to naira and will pay your wallet in a moment. It's a digital product, so the buyer already has the download.",
+      ],
+      steps: [
+        { text: "Buyer paid in USD₮", done: true },
+        { text: "Converting to naira on Textile FX", done: false },
+        { text: physical ? "You deliver the order" : "Your naira lands in your wallet", done: false },
+      ],
+      rows,
+      buttons: [dashboard],
+    });
   }
-  lines.push("", `Dashboard: ${dashboardUrl}`, "", "MyShop AI");
-  return { subject, text: lines.join("\n") };
+  if (event === "payout") {
+    const amount = Number(order.payout?.cngnAmount ?? order.totalNgn);
+    return build(`You were paid ${ngn(amount)} for ${item}`, {
+      preheader: `${ngn(amount)} in cNGN is in your wallet.`,
+      head: { label: "You were paid", amount: ngn(amount), sub: "in cNGN, straight to your wallet" },
+      title: "Your naira is in your wallet",
+      paragraphs: [`${amount.toLocaleString("en-NG")} cNGN for ${item} is in your wallet. Nothing else to do.`],
+      rows: [["Item", item], ["Order", order.id]],
+      buttons: [
+        ...(order.payout ? [{ label: "View payment receipt", url: explorerTx(order.payout.txHash), kind: "yellow" as const }] : []),
+        dashboard,
+      ],
+    });
+  }
+  const last = order.refunds?.filter((r) => r.txHash).at(-1);
+  return build(`Order ${order.id} was refunded`, {
+    preheader: `The buyer's payment for ${item} was refunded.`,
+    head: { label: "Refunded", amount: last ? usdt(last.amount) : ngn(order.totalNgn), sub: item },
+    title: "This order was refunded",
+    paragraphs: [`The buyer's payment for ${item} was sent back to them${last ? ` (${last.reason})` : ""}. You don't need to deliver it.`],
+    rows: [["Order", order.id]],
+    buttons: [...(last?.txHash ? [{ label: "View refund receipt", url: explorerTx(last.txHash), kind: "yellow" as const }] : []), dashboard],
+  });
 }
 
 /** The buyer's emails: a receipt once paid (with the download for digital goods), and refunds. */
@@ -53,49 +84,52 @@ export function composeBuyerEmail(
   storeName: string,
   orderUrl: string,
   delivery?: { url?: string; text?: string },
-) {
+): ComposedEmail {
   const item = `${order.quantity} × ${order.productName}`;
-  const lines: string[] = [`Hi ${order.buyer.name.split(" ")[0]},`, ""];
-  let subject: string;
+  const first = order.buyer.name.split(" ")[0];
+  const viewOrder = { label: "View my order", url: orderUrl, kind: "yellow" as const };
   if (event === "paid") {
-    subject = `Receipt: ${item} from ${storeName}`;
-    lines.push(
-      `Your payment of ${Number(order.usdtAmount) / 1e6} USD₮ for ${item} (${ngn(order.totalNgn)}) at ${storeName} went through.`,
-    );
-    if ((order.kind ?? "physical") === "digital") {
-      lines.push("", "Your download:");
-      if (delivery?.url) lines.push(delivery.url);
-      if (delivery?.text) lines.push(delivery.text);
-      if (!delivery?.url && !delivery?.text) lines.push(`Open your order page to get it: ${orderUrl}`);
-    } else {
-      lines.push("", "The seller will contact you to arrange delivery.");
-    }
-    if (order.payment?.txHash) lines.push("", `Payment receipt: ${explorerTx(order.payment.txHash)}`);
-  } else {
-    const last = order.refunds?.filter((r) => r.txHash).at(-1);
-    subject = `Refund for ${item} from ${storeName}`;
-    lines.push(
-      `Your payment for ${item} was refunded${last ? `: ${Number(last.amount) / 1e6} USD₮` : ""}.`,
-      ...(last?.txHash ? [`Refund receipt: ${explorerTx(last.txHash)}`] : []),
-    );
+    const digital = (order.kind ?? "physical") === "digital";
+    const callout = digital
+      ? {
+          title: "Your download",
+          lines: [
+            ...(delivery?.text ? [delivery.text] : []),
+            ...(!delivery?.url && !delivery?.text ? ["Open your order page to get it."] : []),
+          ],
+          button: delivery?.url ? { label: "Download now", url: delivery.url, kind: "green" as const } : undefined,
+        }
+      : undefined;
+    return build(`Receipt: ${item} from ${storeName}`, {
+      preheader: digital ? "Payment received. Your download is inside." : `Payment received. ${storeName} will contact you to deliver.`,
+      head: { label: "You paid", amount: usdt(order.usdtAmount), sub: `${ngn(order.totalNgn)} to ${storeName}` },
+      title: `Thanks, ${first}! Your payment went through.`,
+      paragraphs: [
+        digital
+          ? `Here's your receipt for ${item}.`
+          : `Here's your receipt for ${item}. ${storeName} will contact you to arrange delivery.`,
+      ],
+      callout,
+      rows: [["Item", item], ["Store", storeName], ["Order", order.id]],
+      buttons: [viewOrder],
+      note: "Paid in USD₮ on Celo.",
+      noteLink: order.payment?.txHash ? { label: "View your payment on Celoscan", url: explorerTx(order.payment.txHash) } : undefined,
+    });
   }
-  lines.push("", `Your order: ${orderUrl}`, "", "MyShop AI");
-  return { subject, text: lines.join("\n") };
-}
-
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const linkify = (s: string) => s.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`);
-
-/** The plain-text body as simple HTML, so links are clickable in every client. */
-export function toHtml(text: string): string {
-  const body = linkify(escapeHtml(text)).replace(/\n/g, "<br>");
-  return `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">${body}</div>`;
+  const last = order.refunds?.filter((r) => r.txHash).at(-1);
+  return build(`Refund for ${item} from ${storeName}`, {
+    preheader: "Your payment was sent back to you.",
+    head: { label: "Refunded", amount: last ? usdt(last.amount) : usdt(order.usdtAmount), sub: `${item} from ${storeName}` },
+    title: `Hi ${first}, your payment was refunded`,
+    paragraphs: ["The order couldn't be completed, so the money went back to your wallet."],
+    rows: [["Item", item], ["Order", order.id]],
+    buttons: [...(last?.txHash ? [{ label: "View refund receipt", url: explorerTx(last.txHash), kind: "green" as const }] : []), viewOrder],
+  });
 }
 
 export async function sendEmail(
   to: string,
-  subject: string,
-  text: string,
+  mail: ComposedEmail,
   fetcher: typeof fetch = fetch,
   idempotencyKey?: string,
   tag: "seller" | "buyer" = "seller",
@@ -105,9 +139,9 @@ export async function sendEmail(
   await client.emails.send({
     from: process.env.EMAIL_FROM!,
     to: [to],
-    subject,
-    text,
-    html: toHtml(text),
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
     tags: [tag],
     ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
   });
@@ -122,8 +156,8 @@ export async function notifySeller(event: NotifyEvent, order: Order, fetcher: ty
     if (!store?.sellerEmail) return false;
     if (!(await kv.setNX(`notified:${order.id}:${event}`, Date.now()))) return false;
     // The dashboard link carries no token: the seller pastes theirs (or uses the bookmarked #token= link).
-    const { subject, text } = composeEmail(event, order, store.name, `${config.publicUrl}/dashboard/${store.slug}`);
-    return await sendEmail(store.sellerEmail, subject, text, fetcher, `${order.id}:${event}`);
+    const mail = composeEmail(event, order, store.name, `${config.publicUrl}/dashboard/${store.slug}`);
+    return await sendEmail(store.sellerEmail, mail, fetcher, `${order.id}:${event}`);
   } catch (e) {
     console.warn(`[notify] ${event} email for ${order.id} failed:`, (e as Error).message);
     return false;
@@ -137,14 +171,14 @@ export async function notifyBuyer(event: NotifyEvent, order: Order, fetcher: typ
     if (!(await kv.setNX(`notified:${order.id}:${event}:buyer`, Date.now()))) return false;
     const store = await getStore(order.storeSlug);
     const product = order.kind === "digital" && event === "paid" ? await getProduct(order.productId) : null;
-    const { subject, text } = composeBuyerEmail(
+    const mail = composeBuyerEmail(
       event,
       order,
       store?.name ?? "MyShop AI",
       `${config.publicUrl}/orders/${order.id}`,
       product?.delivery,
     );
-    return await sendEmail(order.buyer.email, subject, text, fetcher, `${order.id}:${event}:buyer`, "buyer");
+    return await sendEmail(order.buyer.email, mail, fetcher, `${order.id}:${event}:buyer`, "buyer");
   } catch (e) {
     console.warn(`[notify] buyer ${event} email for ${order.id} failed:`, (e as Error).message);
     return false;
