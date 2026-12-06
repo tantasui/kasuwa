@@ -51,14 +51,21 @@ const call = (toolName: string, input: unknown, id: string) => ({
   warnings: [],
 });
 
-describe("MCP server after the lib/tools.ts refactor", () => {
-  it("lists exactly the same tools, descriptions and schemas as before", async () => {
+describe("MCP server tool list", () => {
+  // Regenerate test/fixtures/mcp-tools.json only for a deliberate tool change.
+  it("matches the saved list exactly (tools, descriptions, schemas)", async () => {
     const saved = readFileSync(new URL("./fixtures/mcp-tools.json", import.meta.url), "utf8");
     expect(JSON.stringify(await mcpTools(), null, 2) + "\n").toBe(saved);
   });
 });
 
 describe("seller chat tools", () => {
+  it("require the seller's email before a store can be opened", async () => {
+    const chat = sellerTools(fresh());
+    const schema = (await asSchema(chat.create_store.inputSchema).jsonSchema) as { required?: string[] };
+    expect(schema.required).toContain("sellerEmail");
+  });
+
   it("are the six seller tools, with the MCP schemas minus the server-injected storeSlug/adminToken", async () => {
     const chat = sellerTools(fresh());
     expect(Object.keys(chat).sort()).toEqual([...CHAT_TOOLS].sort());
@@ -84,7 +91,7 @@ describe("seller chat tools", () => {
       doGenerate: async ({ prompt }) => {
         prompts.push(JSON.stringify(prompt));
         step++;
-        if (step === 1) return call("create_store", { storeName: "Ada Bags", ownerName: "Ada", payoutAddress: PAYOUT }, "c1");
+        if (step === 1) return call("create_store", { storeName: "Ada Bags", ownerName: "Ada", payoutAddress: PAYOUT, sellerEmail: "ada@example.com" }, "c1");
         if (step === 2) return call("add_product", { name: "Ankara tote", priceNgn: 3000 }, "c2");
         if (step === 3) return call("list_orders", {}, "c3");
         return { content: [{ type: "text", text: "Your store is live!" }], finishReason: finish("stop"), usage, warnings: [] };
@@ -140,11 +147,11 @@ describe("chat limits", () => {
     const ctx = fresh();
     const tools = sellerTools(ctx);
     for (let i = 0; i < STORES_PER_IP_PER_DAY; i++) {
-      const out = await exec(tools, "create_store", { storeName: `Shop ${i}`, ownerName: "Ada", payoutAddress: PAYOUT });
+      const out = await exec(tools, "create_store", { storeName: `Shop ${i}`, ownerName: "Ada", payoutAddress: PAYOUT, sellerEmail: "ada@example.com" });
       expect(out).toMatchObject({ ok: true });
     }
     expect(await canCreateStore(ctx.ip)).toBe(false);
-    const blocked = await exec(tools, "create_store", { storeName: "One more", ownerName: "Ada", payoutAddress: PAYOUT });
+    const blocked = await exec(tools, "create_store", { storeName: "One more", ownerName: "Ada", payoutAddress: PAYOUT, sellerEmail: "ada@example.com" });
     expect(blocked).toMatchObject({ ok: false, error: expect.stringContaining("/mcp") });
   });
 

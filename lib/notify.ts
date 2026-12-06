@@ -1,13 +1,13 @@
 /**
- * Seller emails through SendByte (SENDBYTE_API_KEY + EMAIL_FROM). A no-op when either
- * is unset or the store has no sellerEmail. Never throws and never blocks
- * settlement: callers fire it and move on. Each (order, event) is sent at most once.
+ * Seller and buyer emails through SendByte (SENDBYTE_API_KEY + EMAIL_FROM). A no-op when
+ * either is unset or there is no address. Never throws and never blocks settlement:
+ * callers fire it and move on. Each (order, event, recipient) is sent at most once.
  */
 import { SendByte } from "@sendbyte/node";
 import { config } from "./config";
 import { explorerTx } from "./chain";
 import { kv } from "./db";
-import { getStore, type Order } from "./store";
+import { getProduct, getStore, type Order } from "./store";
 
 export type NotifyEvent = "paid" | "payout" | "refund";
 
@@ -46,6 +46,43 @@ export function composeEmail(event: NotifyEvent, order: Order, storeName: string
   return { subject, text: lines.join("\n") };
 }
 
+/** The buyer's emails: a receipt once paid (with the download for digital goods), and refunds. */
+export function composeBuyerEmail(
+  event: "paid" | "refund",
+  order: Order,
+  storeName: string,
+  orderUrl: string,
+  delivery?: { url?: string; text?: string },
+) {
+  const item = `${order.quantity} × ${order.productName}`;
+  const lines: string[] = [`Hi ${order.buyer.name.split(" ")[0]},`, ""];
+  let subject: string;
+  if (event === "paid") {
+    subject = `Receipt: ${item} from ${storeName}`;
+    lines.push(
+      `Your payment of ${Number(order.usdtAmount) / 1e6} USD₮ for ${item} (${ngn(order.totalNgn)}) at ${storeName} went through.`,
+    );
+    if ((order.kind ?? "physical") === "digital") {
+      lines.push("", "Your download:");
+      if (delivery?.url) lines.push(delivery.url);
+      if (delivery?.text) lines.push(delivery.text);
+      if (!delivery?.url && !delivery?.text) lines.push(`Open your order page to get it: ${orderUrl}`);
+    } else {
+      lines.push("", "The seller will contact you to arrange delivery.");
+    }
+    if (order.payment?.txHash) lines.push("", `Payment receipt: ${explorerTx(order.payment.txHash)}`);
+  } else {
+    const last = order.refunds?.filter((r) => r.txHash).at(-1);
+    subject = `Refund for ${item} from ${storeName}`;
+    lines.push(
+      `Your payment for ${item} was refunded${last ? `: ${Number(last.amount) / 1e6} USD₮` : ""}.`,
+      ...(last?.txHash ? [`Refund receipt: ${explorerTx(last.txHash)}`] : []),
+    );
+  }
+  lines.push("", `Your order: ${orderUrl}`, "", "MyShop AI");
+  return { subject, text: lines.join("\n") };
+}
+
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const linkify = (s: string) => s.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`);
 
@@ -61,6 +98,7 @@ export async function sendEmail(
   text: string,
   fetcher: typeof fetch = fetch,
   idempotencyKey?: string,
+  tag: "seller" | "buyer" = "seller",
 ): Promise<boolean> {
   if (!emailEnabled()) return false;
   const client = new SendByte(process.env.SENDBYTE_API_KEY!, { fetch: fetcher, timeoutMs: 10_000, maxAttempts: 2 });
@@ -70,7 +108,7 @@ export async function sendEmail(
     subject,
     text,
     html: toHtml(text),
-    tags: ["seller"],
+    tags: [tag],
     ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
   });
   return true;
@@ -92,7 +130,29 @@ export async function notifySeller(event: NotifyEvent, order: Order, fetcher: ty
   }
 }
 
-/** Fire and forget. */
+/** Email the buyer their receipt (on "paid") or refund notice. Safe to call without awaiting. */
+export async function notifyBuyer(event: NotifyEvent, order: Order, fetcher: typeof fetch = fetch): Promise<boolean> {
+  try {
+    if (event === "payout" || !emailEnabled() || order.test || !order.buyer.email) return false;
+    if (!(await kv.setNX(`notified:${order.id}:${event}:buyer`, Date.now()))) return false;
+    const store = await getStore(order.storeSlug);
+    const product = order.kind === "digital" && event === "paid" ? await getProduct(order.productId) : null;
+    const { subject, text } = composeBuyerEmail(
+      event,
+      order,
+      store?.name ?? "MyShop AI",
+      `${config.publicUrl}/orders/${order.id}`,
+      product?.delivery,
+    );
+    return await sendEmail(order.buyer.email, subject, text, fetcher, `${order.id}:${event}:buyer`, "buyer");
+  } catch (e) {
+    console.warn(`[notify] buyer ${event} email for ${order.id} failed:`, (e as Error).message);
+    return false;
+  }
+}
+
+/** Fire and forget: the seller and (when there's an address) the buyer. */
 export function notify(event: NotifyEvent, order: Order): void {
   void notifySeller(event, structuredClone(order));
+  void notifyBuyer(event, structuredClone(order));
 }

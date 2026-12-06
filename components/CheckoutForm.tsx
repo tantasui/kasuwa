@@ -20,6 +20,7 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
           quantity: Number(f.get("quantity") || 1),
           name: String(f.get("name") || ""),
           contact: String(f.get("contact") || ""),
+          email: String(f.get("email") || "").trim(),
           address: String(f.get("address") || "") || undefined,
           note: String(f.get("note") || "") || undefined,
           refundAddress: String(f.get("refundAddress") || "").trim() || undefined,
@@ -40,8 +41,10 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
         <>
           <label htmlFor="name">Your name</label>
           <input id="name" name="name" required placeholder="e.g. Tunde" />
-          <label htmlFor="contact">Email or WhatsApp</label>
-          <input id="contact" name="contact" required placeholder="So the seller can reach you" />
+          <label htmlFor="email">Your email</label>
+          <input id="email" name="email" type="email" required autoComplete="email" placeholder="Your download link is sent here" />
+          <label htmlFor="contact">Phone / WhatsApp</label>
+          <input id="contact" name="contact" required type="tel" autoComplete="tel" placeholder="So the seller can reach you" />
         </>
       ) : (
         <>
@@ -51,6 +54,8 @@ export default function CheckoutForm({ productId, maxQty, digital = false }: { p
           <input id="name" name="name" required placeholder="e.g. Mama Chioma" />
           <label htmlFor="contact">Phone / WhatsApp</label>
           <input id="contact" name="contact" required type="tel" autoComplete="tel" placeholder="+234…" />
+          <label htmlFor="email">Your email</label>
+          <input id="email" name="email" type="email" required autoComplete="email" placeholder="For your receipt" />
           <label htmlFor="address">Delivery address</label>
           <textarea id="address" name="address" rows={2} placeholder="Street, area, city" />
           <label htmlFor="note">Note to seller (optional)</label>

@@ -106,7 +106,8 @@ export interface Order {
   /** What the buyer pays, USD₮ atomic units (6 decimals), locked at checkout. */
   usdtAmount: string;
   channel: "web" | "mcp" | "agent";
-  buyer: { name: string; contact: string; address?: string; note?: string };
+  /** email: where the buyer gets their receipt (and digital download). Private. */
+  buyer: { name: string; contact: string; email?: string; address?: string; note?: string };
   /** humanId is the Self nullifier: the same for every agent run by one person. */
   agent?: { address: string; verified: boolean; agentId?: string; humanId?: string };
   /** Copied from the product at checkout. Missing = physical. */

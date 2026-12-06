@@ -24,6 +24,8 @@ const Body = z.object({
   deliverTo: z.object({
     name: z.string().min(1).max(80),
     contact: z.string().min(3).max(120),
+    /** Optional: the human's email for the receipt (and digital download). */
+    email: z.string().email().optional(),
     address: z.string().max(300).optional(),
   }),
   note: z.string().max(300).optional(),

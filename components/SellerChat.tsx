@@ -120,11 +120,14 @@ export default function SellerChat({
   siteKey,
   uploads,
   mcpUrl,
+  full = false,
 }: {
   enabled: boolean;
   siteKey?: string;
   uploads: boolean;
   mcpUrl: string;
+  /** The full-page chat at /chat: fills the window and has no "open full screen" link. */
+  full?: boolean;
 }) {
   const { messages, sendMessage, status, error, clearError } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
@@ -139,6 +142,15 @@ export default function SellerChat({
   const widgetId = useRef<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const textBox = useRef<HTMLTextAreaElement>(null);
+
+  // Grow the message box with its text (pasted prompts included), up to a cap, then scroll.
+  useEffect(() => {
+    const el = textBox.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, full ? 320 : 200)}px`;
+  }, [input, full]);
 
   const busy = status === "submitted" || status === "streaming";
 
@@ -262,10 +274,16 @@ export default function SellerChat({
   }
 
   return (
-    <div className="seller-chat" id="build">
+    <div className={`seller-chat${full ? " full" : ""}`} id="build">
       <div className="chat-head">
         <span>MyShop AI assistant</span>
-        <span className="live">Live</span>
+        {full ? (
+          <span className="live">Live</span>
+        ) : (
+          <a className="chat-expand" href="/chat" target="_blank" rel="noreferrer">
+            Open full screen ↗
+          </a>
+        )}
       </div>
       <div className="chat-scroll" ref={scroller} aria-live="polite">
         <div className="msg them">
@@ -355,10 +373,19 @@ export default function SellerChat({
         <label htmlFor="chat-text" className="sr-only">
           Message the assistant
         </label>
-        <input
+        <textarea
           id="chat-text"
+          ref={textBox}
+          rows={1}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter sends; Shift+Enter (or Enter while composing) adds a new line.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              send(input);
+            }
+          }}
           placeholder={messages.length ? "Type your reply…" : "Tell me what you sell…"}
           autoComplete="off"
           enterKeyHint="send"

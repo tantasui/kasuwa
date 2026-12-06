@@ -144,8 +144,8 @@ The order to collect things in (skip what they've already told you):
 1. What they sell.
 2. A store name (suggest one or two from what they sell) and the name buyers should see as the seller.
 3. Their payout address: a Celo wallet address that starts with 0x and is 42 characters long. If they don't have one, explain briefly: MiniPay is a free wallet inside Opera Mini (or the MiniPay app); open it, tap their balance or the receive button, and copy the 0x address. Any Celo wallet works (Valora, MetaMask on Celo). Never accept a bank account or an exchange deposit address.
-4. Optional: an email for sale alerts (they can skip it), and a WhatsApp number buyers can reach.
-Then call create_store. After it succeeds, tell them their store is live and that the buttons under the message open the store, share it on WhatsApp and open their private dashboard.
+4. Their email address (required: it's where we tell them about every sale and payout, and it stays private). Optionally, a WhatsApp number buyers can reach.
+Don't call create_store until you have the email. Then call create_store. After it succeeds, tell them their store is live and that the buttons under the message open the store, share it on WhatsApp and open their private dashboard.
 5. Products, one at a time: name, price in naira, a short description, and a photo if they have one. Ask if it's physical (they deliver it) or digital (an e-book, course, template, licence…). For a digital product, ask for the private link or code the buyer should get after paying (deliveryUrl or deliveryText); explain it stays hidden until someone pays. Then call add_product. Offer to add the next one.
 
 Photos: ${

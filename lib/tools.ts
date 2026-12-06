@@ -75,8 +75,7 @@ export const tools = {
       sellerEmail: z
         .string()
         .email()
-        .optional()
-        .describe("Optional, private: email for new-order, payout and refund notices"),
+        .describe("Seller's email (required, private): where new-order, payout and refund notices go"),
     },
     handler: async (a) => {
     if (!isAddress(a.payoutAddress)) throw new Error("payoutAddress must be a 0x… Celo address (42 characters).");
@@ -343,6 +342,7 @@ export const tools = {
       quantity: z.number().int().min(1).max(100).default(1),
       buyerName: z.string().min(1).max(80).describe("Who the order is for"),
       buyerContact: z.string().min(3).max(120).describe("Phone/WhatsApp/email for delivery"),
+      buyerEmail: z.string().email().describe("Buyer's email (required, private): gets the receipt and, for digital products, the download"),
       deliveryAddress: z.string().max(300).optional().describe("Physical products only"),
       refundAddress: z
         .string()
@@ -354,7 +354,7 @@ export const tools = {
     const { order, store } = await startCheckout({
       productId: a.productId,
       quantity: a.quantity,
-      buyer: { name: a.buyerName, contact: a.buyerContact, address: a.deliveryAddress, note: a.note },
+      buyer: { name: a.buyerName, contact: a.buyerContact, email: a.buyerEmail, address: a.deliveryAddress, note: a.note },
       channel: "mcp",
       refundAddress: a.refundAddress,
     });
