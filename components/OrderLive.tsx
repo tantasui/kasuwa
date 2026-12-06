@@ -271,7 +271,12 @@ export default function OrderLive({
             </li>
           </ol>
         </div>
-        {order.error && <div className="err">The agent hit a snag: {order.error} (it can be retried by the seller)</div>}
+        {order.error && s === "needs_attention" && (
+          <div className="err">
+            Your payment is safe. The currency conversion didn’t go through on the first try, so MyShop AI is retrying it
+            automatically over the next hour. If it still can’t complete, your USD₮ is refunded to you in full.
+          </div>
+        )}
       </div>
 
       <aside className="pay-card" aria-label="Payment">
