@@ -21,6 +21,31 @@ const WORKING: Record<string, string> = {
 };
 const PHOTO_LINE = /\n*Photo uploaded: \S+\s*$/;
 const MAX_PHOTO = 5 * 1024 * 1024;
+const PHOTO_EDGE = 1600;
+
+/** Resize to at most 1600px on the long edge and re-encode as JPEG. Small images pass through. */
+async function shrinkPhoto(file: File): Promise<File> {
+  const small = file.size <= 600 * 1024 && ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+  if (small) return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#ffffff"; // transparent PNGs become white, not black, as JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
 
 declare global {
   interface Window {
@@ -248,19 +273,24 @@ export default function SellerChat({
     setNote(null);
   }
 
-  async function pickPhoto(f: File | undefined) {
-    if (!f) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) return setNote("Please choose a JPEG, PNG or WebP photo.");
-    if (f.size > MAX_PHOTO) return setNote("That photo is over 5 MB. Try a smaller one.");
+  async function pickPhoto(picked: File | undefined) {
+    if (!picked) return;
     setUploading(true);
     setNote(null);
     try {
+      // Phone photos are often 3–8 MB (or HEIC): shrink to a JPEG first so the upload is
+      // small and quick on mobile data. Falls back to the original if the browser can't decode it.
+      const f = await shrinkPhoto(picked);
+      if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) throw new Error("Please choose a JPEG, PNG or WebP photo.");
+      if (f.size > MAX_PHOTO) throw new Error("That photo is over 5 MB. Try a smaller one.");
       const form = new FormData();
       form.append("file", f);
       const res = await fetch("/api/chat/upload", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Upload failed.");
-      setPhoto({ url: data.url, mediaType: data.mediaType });
+      const data = (await res.json().catch(() => null)) as { url?: string; mediaType?: string; error?: string } | null;
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error ?? "The photo didn’t upload (the connection may have dropped). Please try again.");
+      }
+      setPhoto({ url: data.url, mediaType: data.mediaType ?? "image/jpeg" });
     } catch (e) {
       setNote((e as Error).message);
     } finally {
@@ -369,7 +399,7 @@ export default function SellerChat({
             <input
               ref={fileInput}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*"
               hidden
               onChange={(e) => pickPhoto(e.target.files?.[0])}
             />
