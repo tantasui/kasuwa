@@ -305,3 +305,19 @@ button.chat-expand { appearance: none; background: none; border: 0; padding: 0; 
 .chat-page { max-width: 860px; margin: 0 auto; padding: 8px 16px 24px; }
 .seller-chat.full { height: calc(100vh - 120px); height: calc(100dvh - 120px); max-height: none; min-height: 480px; }
 .seller-chat.full .chat-scroll { padding: 20px 24px 8px; }
+
+/* Cash out to bank */
+.cashout-grid { grid-template-columns: minmax(0, 460px) 1fr; align-items: start; margin-top: 20px; }
+@media (max-width: 860px) { .cashout-grid { grid-template-columns: 1fr; } }
+.cashout-grid .pay-card { position: static; }
+.pay-body select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #d3e5da; background: #fbfdfb; font: inherit; }
+.pay-body select:focus { outline: 2px solid var(--yellow); outline-offset: 1px; border-color: var(--green); }
+.cashout-name { margin: 8px 0 0; color: var(--green); }
+.cashout-lines { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid #e3efe8; font-size: 15px; }
+.cashout-lines dt { color: var(--muted); }
+.cashout-lines dd { margin: 0; text-align: right; }
+.countdown { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--green); }
+.countdown.low { color: var(--danger); }
+.cashout-history ul { list-style: none; padding: 0; margin: 0; }
+.cashout-history li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-top: 1px solid var(--line); }
+.cashout-history h2 { margin-top: 0; }

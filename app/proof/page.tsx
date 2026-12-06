@@ -104,6 +104,49 @@ export default async function ProofPage() {
           </table>
         </div>
       )}
+      <h2>Cashed out to Nigerian banks</h2>
+      <p className="muted">
+        Sellers send cNGN from their own wallet to Paycrest and receive naira in their bank account. Each transfer is built by MyShop AI
+        and carries the attribution tag.
+      </p>
+      <div className="grid">
+        <div className="card">
+          <div className="small muted">Naira paid to banks</div>
+          <div className="price">{formatNgn(p.cashouts.nairaTotal)}</div>
+        </div>
+        <div className="card">
+          <div className="small muted">Bank cash-outs</div>
+          <div className="price">{p.cashouts.count}</div>
+        </div>
+      </div>
+      {p.cashouts.recent.length > 0 && (
+        <div style={{ overflowX: "auto", marginTop: 12 }}>
+          <table className="proof">
+            <thead>
+              <tr>
+                <th>Cash-out</th>
+                <th>Bank</th>
+                <th>Naira</th>
+                <th>Onchain</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.cashouts.recent.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <code>{c.id}</code>
+                    <div className="small muted">{new Date(c.at).toISOString().slice(0, 16).replace("T", " ")} UTC</div>
+                  </td>
+                  <td>{c.bank}</td>
+                  <td>{formatNgn(c.naira)}</td>
+                  <td>{c.tx && <Tx t={c.tx} />}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <p className="small muted" style={{ marginTop: 16 }}>
         JSON: <a href="/api/proof">/api/proof</a> · updated {new Date(p.generatedAt).toISOString().slice(11, 19)} UTC, refreshed every
         minute. The payment transaction is sent by the x402 facilitator (or the buyer, for pay by address), so it carries their tags,

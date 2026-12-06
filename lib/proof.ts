@@ -11,9 +11,10 @@ import { agentAccount, explorerAddress, explorerTx, publicClient } from "./chain
 import { kv } from "./db";
 import { allOrders } from "./tick";
 import { getStore, type Order } from "./store";
+import { PAID_CASHOUT, allCashouts } from "./cashout";
 
 export interface ProofTx {
-  kind: "payment" | "approval" | "swap" | "payout" | "sweep" | "top-up" | "refund";
+  kind: "payment" | "approval" | "swap" | "payout" | "sweep" | "top-up" | "refund" | "cash-out";
   hash: string;
   url: string;
   tagged: boolean | null;
@@ -32,11 +33,22 @@ export interface ProofOrder {
   txs: ProofTx[];
 }
 
+export interface ProofCashout {
+  id: string;
+  naira: number;
+  bank: string;
+  at: string;
+  /** The seller's cNGN transfer to Paycrest, tagged with our attribution code. */
+  tx?: ProofTx;
+}
+
 export interface Proof {
   generatedAt: string;
   agent: { wallet: string; walletUrl: string; erc8004AgentId: string; erc8004Url?: string; attributionCode: string };
   totals: { nairaPaid: number; completedOrders: number; textileConversions: number; distinctBuyers: number; distinctSellers: number };
   recent: ProofOrder[];
+  /** Sellers cashing cNGN out to Nigerian bank accounts through Paycrest. */
+  cashouts: { nairaTotal: number; count: number; recent: ProofCashout[] };
 }
 
 const TTL_MS = 60_000;
@@ -107,6 +119,16 @@ export async function buildProof(limit = 25): Promise<Proof> {
       txs,
     });
   }
+  const paidOut = (await allCashouts()).filter((c) => PAID_CASHOUT.includes(c.status));
+  const cashoutRows: ProofCashout[] = await Promise.all(
+    paidOut.slice(0, limit).map(async (c) => ({
+      id: c.id,
+      naira: c.receiveNgn,
+      bank: c.bank.name,
+      at: c.updatedAt,
+      tx: c.depositTx ? { kind: "cash-out" as const, hash: c.depositTx, url: explorerTx(c.depositTx), tagged: await txTagged(c.depositTx) } : undefined,
+    })),
+  );
   const wallet = agentAccount().address;
   return {
     generatedAt: new Date().toISOString(),
@@ -125,6 +147,11 @@ export async function buildProof(limit = 25): Promise<Proof> {
       distinctSellers: sellers.size,
     },
     recent,
+    cashouts: {
+      nairaTotal: Math.round(paidOut.reduce((s, c) => s + c.receiveNgn, 0) * 100) / 100,
+      count: paidOut.length,
+      recent: cashoutRows,
+    },
   };
 }
 

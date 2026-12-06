@@ -5,6 +5,7 @@
  */
 import { explorerTx } from "./chain";
 import { authStore, listOrders, type Order, type Store } from "./store";
+import { cashoutView, cashoutsForWallet, refreshCashout } from "./cashout";
 
 export const dashboardLink = (publicUrl: string, slug: string, adminToken: string) =>
   `${publicUrl}/dashboard/${slug}#token=${encodeURIComponent(adminToken)}`;
@@ -26,6 +27,8 @@ export async function dashboardData(slug: string, adminToken: string) {
   const orders = (await listOrders(store.slug)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const completed = orders.filter((o) => o.status === "completed");
   const count = (s: Order["status"][]) => orders.filter((o) => s.includes(o.status)).length;
+  // Bank cash-outs from the store's payout wallet (Paycrest), newest first; refresh the open ones.
+  const cashouts = await Promise.all((await cashoutsForWallet(store.payoutAddress)).slice(0, 10).map((c) => refreshCashout(c)));
   return {
     store: { slug: store.slug, name: store.name, payoutAddress: store.payoutAddress, sellerEmail: store.sellerEmail },
     nairaEarned: completed.reduce((s, o) => s + o.totalNgn, 0),
@@ -59,6 +62,7 @@ export async function dashboardData(slug: string, adminToken: string) {
       },
       cngnPaid: o.payout ? Number(o.payout.cngnAmount) : undefined,
     })),
+    cashouts: cashouts.map(cashoutView),
   };
 }
 

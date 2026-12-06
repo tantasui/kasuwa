@@ -127,6 +127,9 @@ export default function SellerDashboard({ slug }: { slug: string }) {
           <div className="small muted">Naira earned</div>
           <div className="price">{ngn(data.nairaEarned)}</div>
           <div className="small muted">{data.cngnReceived.toLocaleString("en-NG")} cNGN received</div>
+          <a className="btn pill-btn green small" style={{ marginTop: 10 }} href={`/cashout?store=${data.store.slug}`}>
+            Cash out to bank →
+          </a>
         </div>
         <div className="card">
           <div className="small muted">Orders</div>
@@ -138,6 +141,31 @@ export default function SellerDashboard({ slug }: { slug: string }) {
       </div>
 
       {error && <div className="err" style={{ marginTop: 12 }}>{error}</div>}
+
+      {data.cashouts.length > 0 && (
+        <>
+          <h2>Bank cash-outs</h2>
+          <ul className="cashout-history" style={{ listStyle: "none", padding: 0 }}>
+            {data.cashouts.map((co) => (
+              <li key={co.id}>
+                <a href={`/cashout?id=${co.id}`}>
+                  {ngn(co.receiveNgn)} → {co.bank.name} ··{co.bank.accountLast4}
+                </a>
+                <span className="small muted">
+                  {co.statusLabel}
+                  {co.paymentReference ? ` · bank receipt ${co.paymentReference}` : ""} · {new Date(co.createdAt).toLocaleString()}
+                  {co.depositTxUrl && (
+                    <>
+                      {" · "}
+                      <a href={co.depositTxUrl} target="_blank" rel="noreferrer">Celo tx</a>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h2>Orders</h2>
       {data.orders.length === 0 ? (

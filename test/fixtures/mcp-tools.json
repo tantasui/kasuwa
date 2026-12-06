@@ -270,6 +270,53 @@
     }
   },
   {
+    "name": "cashout_link",
+    "title": "Cash out to bank",
+    "description": "Give the seller the link to cash out cNGN from their payout wallet to a Nigerian bank account (via Paycrest). They open it in the wallet the store pays into (e.g. MiniPay), pick the bank, check the account name, choose an amount (₦1,000–₦50,000) and confirm the transfer in their wallet. Naira usually arrives in under a minute.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "storeSlug": {
+          "type": "string"
+        },
+        "adminToken": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "storeSlug",
+        "adminToken"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "cashout_status",
+    "title": "Bank cash-out status",
+    "description": "Check a bank cash-out by its id (co_…): waiting for the cNGN, sending to the bank, paid (with the bank receipt), refunded or expired.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cashoutId": {
+          "type": "string",
+          "description": "The cash-out id, e.g. co_1a2b3c4d5e6f7a8b"
+        }
+      },
+      "required": [
+        "cashoutId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
     "name": "retry_order",
     "title": "Retry a stuck order",
     "description": "If an order shows needs_attention (e.g. Textile had no quote for a moment), run the conversion and payout again.",

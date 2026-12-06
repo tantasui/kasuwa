@@ -271,6 +271,12 @@ export default function OrderLive({
             </li>
           </ol>
         </div>
+        {s === "completed" && (
+          <p className="small muted" style={{ marginTop: 12 }}>
+            Selling on MyShop AI? Your naira arrives in your wallet as cNGN.{" "}
+            <a href="/cashout">Cash it out to your bank →</a>
+          </p>
+        )}
         {order.error && s === "needs_attention" && (
           <div className="err">
             Your payment is safe. The currency conversion didn’t go through on the first try, so MyShop AI is retrying it

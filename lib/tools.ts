@@ -32,6 +32,7 @@ import {
   updateStore,
 } from "./store";
 import { emailEnabled } from "./notify";
+import { CASHOUT_LABEL, CASHOUT_MAX_NGN, CASHOUT_MIN_NGN, cashoutView, cashoutsForWallet, getCashout, isCashoutId, refreshCashout } from "./cashout";
 
 /** What a handler returns: a one-line summary and optional structured data. */
 export type ToolOutput = { summary: string; data?: unknown };
@@ -56,7 +57,8 @@ export const MCP_INSTRUCTIONS =
   "buyer automatically once they pay, e.g. an e-book Drive link, a course invite or a licence key). " +
   "create_store returns an admin token; " +
   "keep it in the conversation and pass it to every seller tool. BUYER FLOW: find_products / view_store → " +
-  "buy_product → give the buyer the pay link → order_status. Prices are in whole naira.";
+  "buy_product → give the buyer the pay link → order_status. CASH OUT: cashout_link gives the seller a page to send cNGN " +
+  "to a Nigerian bank account; cashout_status tracks it. Prices are in whole naira.";
 
 export const tools = {
   // ─── Seller tools ──────────────────────────────────────────────────────
@@ -237,6 +239,60 @@ export const tools = {
     return out(
       `${orders.length} orders, ${paid.length} completed, ${formatNgn(paid.reduce((s, o) => s + o.totalNgn, 0))} paid out.`,
       rows,
+    );
+    },
+  }),
+
+  cashout_link: def({
+    title: "Cash out to bank",
+    description:
+      "Give the seller the link to cash out cNGN from their payout wallet to a Nigerian bank account (via Paycrest). " +
+      "They open it in the wallet the store pays into (e.g. MiniPay), pick the bank, check the account name, choose an " +
+      "amount (₦1,000–₦50,000) and confirm the transfer in their wallet. Naira usually arrives in under a minute.",
+    inputSchema: { storeSlug: z.string(), adminToken: z.string() },
+    handler: async (a) => {
+    const store = await authStore(a.storeSlug, a.adminToken);
+    const [cngn, recent] = await Promise.all([
+      erc20Balance(TOKENS.CNGN.address, store.payoutAddress as `0x${string}`).catch(() => null),
+      cashoutsForWallet(store.payoutAddress),
+    ]);
+    const url = `${config.publicUrl}/cashout?store=${store.slug}`;
+    return out(
+      `Cash out to bank: ${url}\nOpen it in the wallet ${store.payoutAddress} (e.g. MiniPay).` +
+        (cngn !== null ? ` It holds ${Number(formatUnits(cngn, 6)).toLocaleString("en-NG")} cNGN.` : ""),
+      {
+        cashoutUrl: url,
+        wallet: store.payoutAddress,
+        cngnBalance: cngn !== null ? formatUnits(cngn, 6) : undefined,
+        limits: { minNgn: CASHOUT_MIN_NGN, maxNgn: CASHOUT_MAX_NGN },
+        recentCashouts: recent.slice(0, 5).map((c) => ({ cashoutId: c.id, status: CASHOUT_LABEL[c.status], naira: formatNgn(c.receiveNgn) })),
+      },
+    );
+    },
+  }),
+
+  cashout_status: def({
+    title: "Bank cash-out status",
+    description: "Check a bank cash-out by its id (co_…): waiting for the cNGN, sending to the bank, paid (with the bank receipt), refunded or expired.",
+    inputSchema: { cashoutId: z.string().describe("The cash-out id, e.g. co_1a2b3c4d5e6f7a8b") },
+    handler: async (a) => {
+    const found = isCashoutId(a.cashoutId) ? await getCashout(a.cashoutId) : null;
+    if (!found) throw new Error("No cash-out with that id.");
+    const c = cashoutView(await refreshCashout(found));
+    return out(
+      `${c.statusLabel}: ${formatNgn(c.receiveNgn)} to ${c.bank.name} ··${c.bank.accountLast4}` +
+        (c.paymentReference ? ` (bank receipt ${c.paymentReference})` : "") + ".",
+      {
+        cashoutId: c.id,
+        status: c.status,
+        statusLabel: c.statusLabel,
+        naira: c.receiveNgn,
+        cngnSent: c.send.amount,
+        bank: c.bank,
+        bankReceipt: c.paymentReference,
+        celoTx: c.depositTxUrl,
+        page: `${config.publicUrl}/cashout?id=${c.id}`,
+      },
     );
     },
   }),

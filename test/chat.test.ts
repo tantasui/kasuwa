@@ -67,7 +67,7 @@ describe("seller chat tools", () => {
     expect(schema.required).toContain("sellerEmail");
   });
 
-  it("are the six seller tools, with the MCP schemas minus the server-injected storeSlug/adminToken", async () => {
+  it("are the seller tools, with the MCP schemas minus the server-injected storeSlug/adminToken", async () => {
     const chat = sellerTools(fresh());
     expect(Object.keys(chat).sort()).toEqual([...CHAT_TOOLS].sort());
     expect(Object.keys(chat)).not.toContain("mark_test_order");

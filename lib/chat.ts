@@ -19,12 +19,21 @@ import { canCreateStore, getSellerSession, limitMessage, noteStoreCreated, setSe
 import { uploadsEnabled } from "./r2";
 
 /** The tools the chat offers. No buyer tools, no mark_test_order, no retry_order. */
-export const CHAT_TOOLS = ["create_store", "add_product", "update_product", "update_store", "view_store", "list_orders"] as const;
+export const CHAT_TOOLS = [
+  "create_store",
+  "add_product",
+  "update_product",
+  "update_store",
+  "view_store",
+  "list_orders",
+  "cashout_link",
+  "cashout_status",
+] as const;
 export type ChatToolName = (typeof CHAT_TOOLS)[number];
 
 /** Fields the server fills in from the session instead of the model. */
 export const INJECTED_FIELDS = ["storeSlug", "adminToken"] as const;
-const STORE_SCOPED = new Set<ChatToolName>(["add_product", "update_product", "update_store", "list_orders"]);
+const STORE_SCOPED = new Set<ChatToolName>(["add_product", "update_product", "update_store", "list_orders", "cashout_link"]);
 
 export const MAX_STEPS = 12;
 
@@ -157,6 +166,7 @@ Photos: ${
 Rules:
 - You manage the store opened in this chat. You never see or need an admin token; the server handles it. If a tool says there is no store yet, create one first.
 - If the seller wants to open another, separate store, that's fine: collect its details and call create_store. From then on this chat manages the new store; their earlier store stays live and they keep its dashboard link.
+- Cashing out: if the seller wants their naira in a bank account, call cashout_link and give them the link. They open it in the wallet the store pays into (e.g. MiniPay), choose the bank, check the account name and confirm; ₦1,000 to ₦50,000 at a time. To check one, call cashout_status with its co_ id.
 - If a tool returns an error, explain it simply and ask for what's needed (e.g. a payout address must be 42 characters starting with 0x).
 - For anything else (buying, refunds, the Celo/Textile details), answer briefly and point to ${config.publicUrl}/proof or the MCP connector at ${config.publicUrl}/mcp.
 ${store ? `\nThis chat already has a store: "${store.name}" (storeSlug "${store.slug}", ${config.publicUrl}/s/${store.slug}).` : ""}`;
