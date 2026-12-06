@@ -47,10 +47,15 @@ export async function putImage(bytes: Uint8Array, type: UploadType): Promise<str
   });
   const rand = Buffer.from(crypto.getRandomValues(new Uint8Array(12))).toString("base64url");
   const key = `products/${new Date().toISOString().slice(0, 7)}/${rand}.${UPLOAD_TYPES[type]}`;
-  const res = await client.fetch(
+  // Sign, then send the raw bytes ourselves. aws4fetch's own fetch wraps the body in a
+  // Request, which Next.js's fetch re-streams as chunked for larger files; R2 needs a
+  // Content-Length and answered 411 for every real phone photo.
+  const body = new Uint8Array(bytes); // a plain ArrayBuffer-backed copy fetch can size
+  const signed = await client.sign(
     `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${process.env.R2_BUCKET}/${key}`,
-    { method: "PUT", body: bytes.slice().buffer, headers: { "content-type": type, "cache-control": "public, max-age=31536000, immutable" } },
+    { method: "PUT", body, headers: { "content-type": type, "cache-control": "public, max-age=31536000, immutable" } },
   );
+  const res = await fetch(signed.url, { method: "PUT", headers: signed.headers, body, cache: "no-store" });
   if (!res.ok) throw new Error(`Upload failed (${res.status}).`);
   return `${r2PublicBase()}/${key}`;
 }
