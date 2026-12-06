@@ -26,15 +26,25 @@ const MAX_MESSAGES = 40;
 
 const refuse = (kind: LimitKind, status: number) => Response.json(limitMessage(kind), { status });
 
-/** Keep only photos we uploaded ourselves; cap the history the model sees. */
+/**
+ * Keep only photos we uploaded ourselves; cap the history the model sees. Drop earlier
+ * reasoning: Anthropic signs each thinking block against the exact system prompt, and ours
+ * changes per session (the seller's store), so a replayed block is rejected with
+ * "Invalid `signature` in `thinking` block" and every follow-up message fails.
+ */
 function cleanMessages(messages: UIMessage[]): UIMessage[] {
   const base = r2PublicBase();
-  return messages.slice(-MAX_MESSAGES).map((m) => ({
-    ...m,
-    parts: m.parts.filter(
-      (p) => p.type !== "file" || (uploadsEnabled() && m.role === "user" && base !== "" && p.url.startsWith(`${base}/`)),
-    ),
-  }));
+  return messages
+    .slice(-MAX_MESSAGES)
+    .map((m) => ({
+      ...m,
+      parts: m.parts.filter(
+        (p) =>
+          p.type !== "reasoning" &&
+          (p.type !== "file" || (uploadsEnabled() && m.role === "user" && base !== "" && p.url.startsWith(`${base}/`))),
+      ),
+    }))
+    .filter((m) => m.parts.length > 0);
 }
 
 export async function POST(req: Request) {
