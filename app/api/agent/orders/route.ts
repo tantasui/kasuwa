@@ -42,7 +42,12 @@ export async function POST(req: Request) {
 
   const product = await getProduct(body.productId);
   if (!product) return Response.json({ error: "Product not found" }, { status: 404 });
-  const price = await priceNgnInUsdt(product.priceNgn * body.quantity);
+  let price;
+  try {
+    price = await priceNgnInUsdt(product.priceNgn * body.quantity);
+  } catch (e) {
+    return Response.json({ error: "no_live_quote", message: (e as Error).message }, { status: 503, headers: { "retry-after": "60" } });
+  }
   const priceUsdt = Number(formatUnits(price.usdtAmount, 6));
 
   // ── Self Agent ID decides who gets served ──

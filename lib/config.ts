@@ -47,7 +47,6 @@ export const config = {
   x402ApiKey: env("X402_API_KEY"),
   textileApiKey: env("TEXTILE_API_KEY"),
   priceBufferBps: Number(env("PRICE_BUFFER_BPS", "150")),
-  fallbackNgnPerUsdt: Number(env("FALLBACK_NGN_PER_USDT", "1600")),
   unverifiedAgentMaxUsdt: Number(env("UNVERIFIED_AGENT_MAX_USDT", "0")),
   /** Per-person spend cap (USD₮, rolling 24h), shared by every agent the same human runs. */
   humanDailyMaxUsdt: Number(env("SELF_HUMAN_DAILY_MAX_USDT", "20")),
