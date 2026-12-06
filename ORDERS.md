@@ -1,6 +1,6 @@
 # MyShop AI: orders and onchain proof
 
-Updated 2026-12-06 01:20 UTC. Live version: https://myshopai.store/proof
+Updated 2026-12-06 04:20 UTC. Live version: https://myshopai.store/proof
 
 ## Agent
 
@@ -11,12 +11,42 @@ Updated 2026-12-06 01:20 UTC. Live version: https://myshopai.store/proof
 
 ## Totals
 
-- Completed orders: 4
-- Naira paid to sellers: ₦9,600
-- Textile FX conversions (USD₮ → cNGN): 4
+- Completed orders: 7
+- Naira paid to sellers: ₦15,000
+- Textile FX conversions (USD₮ → cNGN): 7
 - Distinct buyers: 3 · distinct sellers: 1
 
 ## Orders
+
+### ord_bef08d6c5d6d: 1 × 5kg Dumbbell (Tanta Fitness Gym Gear)
+
+- Order page: https://myshopai.store/orders/ord_bef08d6c5d6d
+- 2026-12-06 03:54 UTC · ₦1,800 · buyer paid 1.26 USD₮ via deposit · status: completed
+- Buyer payment (x402, settled by Celo facilitator): [0xaaa09f6d98321c22673d415964384f56a70ef70d92368f6b5c32730924f8fd69](https://celoscan.io/tx/0xaaa09f6d98321c22673d415964384f56a70ef70d92368f6b5c32730924f8fd69) · not tagged (sent by the x402 facilitator, counted via PayTo)
+- Deposit sweep to agent: [0x262bd8cb5b9d4f5f9adedb2cf5a63ba3afda4d48ad54b818c19c5c6d76f2ddbf](https://celoscan.io/tx/0x262bd8cb5b9d4f5f9adedb2cf5a63ba3afda4d48ad54b818c19c5c6d76f2ddbf) · tagged
+- USD₮ approval for Textile: [0x7a024ffe1c0130e64bfdeb26ca419de1254f949d6d01545c7ca9cb771c2f8e34](https://celoscan.io/tx/0x7a024ffe1c0130e64bfdeb26ca419de1254f949d6d01545c7ca9cb771c2f8e34) · tagged
+- Textile FX swap USD₮ → cNGN: [0x95f3870cc2c8b7e2a70fdb085fd94ee2bb241ba6b270f94d8c0ff531c2bcbd4d](https://celoscan.io/tx/0x95f3870cc2c8b7e2a70fdb085fd94ee2bb241ba6b270f94d8c0ff531c2bcbd4d) · tagged
+- cNGN payout to seller: [0x1e12b406e5806d1f0df0c2f96a383d950f469d247781b04bd242c9fe98baa085](https://celoscan.io/tx/0x1e12b406e5806d1f0df0c2f96a383d950f469d247781b04bd242c9fe98baa085) · tagged
+
+### ord_b37b607f3bab: 1 × 5kg Dumbbell (Onetap Gym Gear)
+
+- Order page: https://myshopai.store/orders/ord_b37b607f3bab
+- 2026-12-06 03:25 UTC · ₦1,800 · buyer paid 1.26 USD₮ via deposit · status: completed
+- Buyer payment (x402, settled by Celo facilitator): [0x6be8aed41c4003622427d7b117d2a074def035d4cabb6fdfead8c8bd6754ff4c](https://celoscan.io/tx/0x6be8aed41c4003622427d7b117d2a074def035d4cabb6fdfead8c8bd6754ff4c) · not tagged (sent by the x402 facilitator, counted via PayTo)
+- Deposit sweep to agent: [0x6cf1693ae75418542917f7dec0d80f6fe423dc4f62bb6068e4c97d32b6f6252c](https://celoscan.io/tx/0x6cf1693ae75418542917f7dec0d80f6fe423dc4f62bb6068e4c97d32b6f6252c) · tagged
+- USD₮ approval for Textile: [0xbc7aa0393ab03a2f5de1b497ab6fbe0278ebc6e54b56f54eec9443f377761fa9](https://celoscan.io/tx/0xbc7aa0393ab03a2f5de1b497ab6fbe0278ebc6e54b56f54eec9443f377761fa9) · tagged
+- Textile FX swap USD₮ → cNGN: [0x7bc3b8e42712bf34e116890429ae064bc3d72b1e3f7478ef28e4099c5fd6f34a](https://celoscan.io/tx/0x7bc3b8e42712bf34e116890429ae064bc3d72b1e3f7478ef28e4099c5fd6f34a) · tagged
+- cNGN payout to seller: [0x8c5b8a3355a17c4c809d9a8581e72f8fd4091f05d62c27dd969a9c8cb0e4dedf](https://celoscan.io/tx/0x8c5b8a3355a17c4c809d9a8581e72f8fd4091f05d62c27dd969a9c8cb0e4dedf) · tagged
+
+### ord_2db7d59fa5f6: 1 × 5kg Dumbbell (Tanta Gym Gear)
+
+- Order page: https://myshopai.store/orders/ord_2db7d59fa5f6
+- 2026-12-06 03:05 UTC · ₦1,800 · buyer paid 1.26 USD₮ via deposit · status: completed
+- Buyer payment (x402, settled by Celo facilitator): [0xbd9d2d1ea3e8eee22a27cf281fc662333d3b63ba5eda91837ea37fa0212df2c1](https://celoscan.io/tx/0xbd9d2d1ea3e8eee22a27cf281fc662333d3b63ba5eda91837ea37fa0212df2c1) · not tagged (sent by the x402 facilitator, counted via PayTo)
+- Deposit sweep to agent: [0xa12e8071076ca49dc66452cf158c1d1ff66c07183417f224a2665acbc25249f8](https://celoscan.io/tx/0xa12e8071076ca49dc66452cf158c1d1ff66c07183417f224a2665acbc25249f8) · tagged
+- USD₮ approval for Textile: [0x4e9e7a227eb3201447b5d787e397a29c0b555474ceea01200b8c6c5270c593d6](https://celoscan.io/tx/0x4e9e7a227eb3201447b5d787e397a29c0b555474ceea01200b8c6c5270c593d6) · tagged
+- Textile FX swap USD₮ → cNGN: [0x156d76e2afe1d64d913f9d9154bbfc4b6f0cec77717bee8330d64fab7ecbf786](https://celoscan.io/tx/0x156d76e2afe1d64d913f9d9154bbfc4b6f0cec77717bee8330d64fab7ecbf786) · tagged
+- cNGN payout to seller: [0x7c1615f223a68bcb9bd77a54744e45ea175949100564931b07ac9fe648d1df29](https://celoscan.io/tx/0x7c1615f223a68bcb9bd77a54744e45ea175949100564931b07ac9fe648d1df29) · tagged
 
 ### ord_2a38ff9abcfc: 1 × 12kg Kettlebell (Tanta's Fitness) · **bought by Self-verified agent #270**
 
@@ -62,6 +92,6 @@ Updated 2026-12-06 01:20 UTC. Live version: https://myshopai.store/proof
 
 ## For X posts
 
-- 4 real orders on Celo mainnet, ₦9,600 paid out in cNGN through Textile FX, every agent tx tagged.
+- 7 real orders on Celo mainnet, ₦15,000 paid out in cNGN through Textile FX, every agent tx tagged.
 - An AI agent with a verified human behind it (Self Agent ID #270) bought a 12kg kettlebell: paid 1.26 USD₮ over x402, the seller got ₦1,800 in naira seconds later. Unverified agents get a 403.
 - Tag: @Celo @CeloDevs @selfxyz · repo https://github.com/tantasui/kasuwa · proof https://myshopai.store/proof
