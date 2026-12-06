@@ -114,14 +114,17 @@ export function sellerTools(ctx: { sid: string; ip: string }): ToolSet {
   );
 }
 
+/** "anthropic" (default) or "google"; tolerant of case and stray spaces in the env value. */
+export const llmProvider = () => ((process.env.LLM_PROVIDER || "").trim().toLowerCase() === "google" ? "google" : "anthropic");
+
 export function chatModel(): LanguageModel {
-  const model = process.env.LLM_MODEL;
-  if ((process.env.LLM_PROVIDER || "anthropic") === "google") return google(model || "gemini-2.5-flash");
+  const model = process.env.LLM_MODEL?.trim();
+  if (llmProvider() === "google") return google(model || "gemini-3.5-flash");
   return anthropic(model || "claude-haiku-5-5");
 }
 
 export const chatEnabled = () =>
-  (process.env.LLM_PROVIDER || "anthropic") === "google"
+  llmProvider() === "google"
     ? !!process.env.GOOGLE_GENERATIVE_AI_API_KEY
     : !!process.env.ANTHROPIC_API_KEY;
 

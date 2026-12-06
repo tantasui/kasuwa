@@ -71,7 +71,7 @@ const budgetUsd = () => Number(process.env.LLM_DAILY_BUDGET_USD || 5);
 
 /** USD per million tokens. Defaults are deliberately on the high side; override with the env vars. */
 function prices(): { input: number; output: number } {
-  const google = (process.env.LLM_PROVIDER || "anthropic") === "google";
+  const google = (process.env.LLM_PROVIDER || "").trim().toLowerCase() === "google";
   return {
     input: Number(process.env.LLM_PRICE_INPUT_PER_MTOK || (google ? 0.5 : 1)),
     output: Number(process.env.LLM_PRICE_OUTPUT_PER_MTOK || (google ? 3 : 5)),
